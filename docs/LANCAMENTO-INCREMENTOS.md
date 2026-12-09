@@ -46,7 +46,21 @@ Fatos conferidos no banco real: só existe **uma** Mearim (id 49), com trecho ap
 | L10 | b | Banner de instalação cobre os cartões em tela larga. | Posicionar abaixo ou só em telas pequenas. |
 | L11 | b | Nenhuma medição de uso (visitas, feiras abertas, fotos). | Contador simples sem cookie. |
 
-## 4. Ordem sugerida até o lançamento
+## 4. Status em 2026-12-09
+
+Feito e mesclado (PR #8): F1, F2, F3, F4, F6, F7, G1, G2, G3 (pinos numerados só no zoom 16), L1, L2 (rotas e chunks sob demanda; `/app` de 546 para 302 KB), L9, L10. Feito neste PR: Leaflet fora da entrada da landing.
+
+Correção: **L7 estava errado**. O `public/icon-512.png` já está correto; nada a regenerar.
+
+Falta, e depende de você ou do painel:
+
+- F5: envio real de foto ponta a ponta (confirma o `FOTO_EDGE_SECRET`).
+- G4: `localStorage.getItem('feiras_cariocas_custom')` no seu aparelho.
+- G5 e G3: horário real e os 3 pontos da Mearim contra a rua.
+- L4: segredos do GitHub para o ping, apagar o projeto `olha-a-feira` (Oregon), Turnstile em produção.
+- L5: fila de denúncias; L3, L8, L11: depois do lançamento.
+
+## 5. Ordem sugerida até o lançamento
 
 1. F1, F2, F4, F5: fazer uma foto real funcionar de ponta a ponta.
 2. G1, G2, G3: tirar a confusão do Grajaú.
