@@ -1,10 +1,9 @@
-import { useEffect, useRef } from 'react';
-import L from 'leaflet';
-import { MapContainer, TileLayer, Polyline, Marker } from 'react-leaflet';
-import 'leaflet/dist/leaflet.css';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import Fruta, { MarcaTomate } from './components/Frutas';
-import { INITIAL_FEIRAS } from './data/feiras';
 import './landing/landing.css';
+
+// Leaflet (~150 KB) só carrega quando o mapa de exemplo chega perto da tela.
+const MapaMearim = lazy(() => import('./landing/MapaMearim'));
 
 const HERO_PINS = [
   { classe: 'pin pin--one', rotulo: 'seg' },
@@ -14,27 +13,29 @@ const HERO_PINS = [
   { classe: 'pin pin--five', rotulo: 'sáb' },
 ];
 
-// Trecho da Rua Mearim (vem do mesmo registro, id 49, usado pelo app)
-const MEARIM = INITIAL_FEIRAS.find((f) => f.id === '49');
-const TRECHO_MEARIM = MEARIM?.trecho ?? [
-  [-22.923807, -43.259737],
-  [-22.924313, -43.261316],
-  [-22.923528, -43.261733],
-];
-
-const CENTRO_TRECHO = [-22.9239, -43.2607];
-
-const ICONES_PONTOS = [1, 2, 3].map((numero) =>
-  L.divIcon({
-    className: 'map-pin-wrap',
-    html: `<span class="map-pin-badge">${numero}</span>`,
-    iconSize: [36, 36],
-    iconAnchor: [18, 18],
-  }),
-);
-
 export default function Landing() {
   const heroArtRef = useRef(null);
+  const mapaRef = useRef(null);
+  const [mostrarMapa, setMostrarMapa] = useState(false);
+
+  useEffect(() => {
+    const alvo = mapaRef.current;
+    if (!alvo || typeof IntersectionObserver === 'undefined') {
+      setMostrarMapa(true);
+      return undefined;
+    }
+    const obs = new IntersectionObserver(
+      (entradas) => {
+        if (entradas.some((e) => e.isIntersecting)) {
+          setMostrarMapa(true);
+          obs.disconnect();
+        }
+      },
+      { rootMargin: '400px 0px' },
+    );
+    obs.observe(alvo);
+    return () => obs.disconnect();
+  }, []);
 
   // Os olhos do tomate seguem o cursor (desligado com reduced motion)
   useEffect(() => {
@@ -180,66 +181,16 @@ export default function Landing() {
 
             <figure className="map-figure">
               <div
+                ref={mapaRef}
                 className="map-board"
                 role="region"
                 aria-label="Mapa do trecho da feira na Rua Mearim, entre as ruas Gurupi e Grajaú, com três pontos numerados"
               >
-                <MapContainer
-                  center={CENTRO_TRECHO}
-                  zoom={17}
-                  bounds={TRECHO_MEARIM.length > 0 ? TRECHO_MEARIM : undefined}
-                  boundsOptions={{ paddingTopLeft: [48, 48], paddingBottomRight: [72, 80] }}
-                  scrollWheelZoom={false}
-                  style={{ height: '100%', width: '100%' }}
-                >
-                  <TileLayer
-                    url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">colaboradores do OpenStreetMap</a>'
-                  />
-                  {TRECHO_MEARIM.length > 1 && (
-                    <>
-                      <Polyline
-                        positions={TRECHO_MEARIM}
-                        pathOptions={{
-                          color: '#FFFDF8',
-                          weight: 20,
-                          opacity: 1,
-                          lineCap: 'round',
-                          lineJoin: 'round',
-                        }}
-                      />
-                      <Polyline
-                        positions={TRECHO_MEARIM}
-                        pathOptions={{
-                          color: '#C73A22',
-                          weight: 11,
-                          opacity: 1,
-                          lineCap: 'round',
-                          lineJoin: 'round',
-                        }}
-                      />
-                      <Polyline
-                        positions={TRECHO_MEARIM}
-                        pathOptions={{
-                          color: '#FFFDF8',
-                          weight: 2.5,
-                          opacity: 1,
-                          dashArray: '1 16',
-                          lineCap: 'round',
-                        }}
-                      />
-                      {TRECHO_MEARIM.slice(0, 3).map((pos, idx) => (
-                        <Marker
-                          key={`mearim-pin-${idx + 1}`}
-                          position={pos}
-                          icon={ICONES_PONTOS[idx]}
-                          interactive={false}
-                          keyboard={false}
-                        />
-                      ))}
-                    </>
-                  )}
-                </MapContainer>
+                {mostrarMapa && (
+                  <Suspense fallback={<div className="map-board-fallback" aria-hidden="true" />}>
+                    <MapaMearim />
+                  </Suspense>
+                )}
 
                 <div className="map-legend" aria-label="Trecho da feira · Rua Mearim · Grajaú">
                   <span className="map-legend-bar" aria-hidden="true" />
