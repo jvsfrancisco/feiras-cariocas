@@ -194,6 +194,20 @@ UPDATE public.feiras
 SET trecho_vigente_id = '00000000-0000-4000-8000-000000000049'::uuid
 WHERE id = '49' AND trecho_vigente_id IS NULL;
 
+-- Trecho curado da feira 50: Praça Edmundo Rego até a esquina com a Rua Caruaru
+INSERT INTO public.trechos (id, feira_id, pontos, geom, origem, estado, motivo, anterior_id, autor_hash, criado_em, fechado_em)
+VALUES ('00000000-0000-4000-8000-000000000050'::uuid, '50', '[[-22.922158,-43.264596],[-22.921067,-43.265108],[-22.920083,-43.265559]]'::jsonb, extensions.ST_GeogFromText('SRID=4326;LINESTRING(-43.264596 -22.922158, -43.265108 -22.921067, -43.265559 -22.920083)'), 'curado', 'aprovada', NULL, NULL, NULL, pg_catalog.now(), pg_catalog.now())
+ON CONFLICT (id) DO UPDATE SET
+  feira_id = EXCLUDED.feira_id,
+  pontos = EXCLUDED.pontos,
+  geom = EXCLUDED.geom,
+  origem = EXCLUDED.origem,
+  estado = EXCLUDED.estado;
+
+UPDATE public.feiras
+SET trecho_vigente_id = '00000000-0000-4000-8000-000000000050'::uuid
+WHERE id = '50' AND trecho_vigente_id IS NULL;
+
 -- Sincroniza tabelas públicas de leitura (pub_feiras, pub_trechos, pub_confirmacoes)
 SELECT private.sincronizar_tudo_publico();
 
