@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { CircleCheck, Clock, Navigation, Store, X } from 'lucide-react';
+import { CircleCheck, Clock, Navigation, Share2, Store, X } from 'lucide-react';
 import Aviso from './Aviso';
 import AvisoPrivacidade from './AvisoPrivacidade';
 import FeiraFotos from './FeiraFotos';
@@ -24,6 +24,8 @@ import { formatarKm, modoSugerido, urlGoogleMaps } from '../utils/rotas';
 import { diaCor } from '../utils/diaCor';
 import { diasParaTerminar } from '../utils/diasTermino';
 import { tituloDaFeira } from '../utils/tituloFeira';
+import { compartilharFeira, gerarCartaoFeira } from '../utils/cartaoFeira';
+
 
 const ABAS = [
   { id: 'sobre', rotulo: 'Sobre' },
@@ -81,6 +83,13 @@ function FeiraCartaoComum({
   const [mostrarPolitica, setMostrarPolitica] = useState(false);
   const [mostrarPoliticaLocal, setMostrarPoliticaLocal] = useState(false);
   const [enviandoLocal, setEnviandoLocal] = useState(false);
+  const cartaoRef = useRef(null);
+  useEffect(() => {
+    let ativo = true;
+    cartaoRef.current = null;
+    gerarCartaoFeira(market, todas).then((blob) => { if (ativo) cartaoRef.current = blob; }).catch(() => {});
+    return () => { ativo = false; };
+  }, [market.id]);
 
   const propostaAberta = backendAtivo
     && market?.trechoEmVotacao
@@ -249,6 +258,12 @@ function FeiraCartaoComum({
       return;
     }
     onCorrigirTrecho?.(market);
+  };
+
+  // Sem await antes do navigator.share: o iOS só aceita dentro do toque.
+  const compartilhar = () => {
+    compartilharFeira(market, todas, cartaoRef.current)
+      .catch((falha) => { if (falha?.name !== 'AbortError') notificarAviso('Não foi possível compartilhar agora. Tente de novo.'); });
   };
 
   if (backendAtivo && mostrarPolitica) {
@@ -463,6 +478,13 @@ function FeiraCartaoComum({
               >
                 Abrir no Google Maps
               </a>
+              <button
+                type="button"
+                onClick={compartilhar}
+                className="col-span-2 min-h-12 px-4 rounded-full border-2 border-verde bg-papel text-verde-escuro font-extrabold text-sm inline-flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-verde focus-visible:ring-offset-2 outline-none"
+              >
+                <Share2 size={17} aria-hidden="true" />Compartilhar feira
+              </button>
             </div>
           </div>
         ) : (

@@ -6,6 +6,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
 import { LocateFixed, TriangleAlert } from 'lucide-react';
 import CarregandoMapa from './CarregandoMapa';
+import AlcaArrastavel from './AlcaArrastavel';
 import FeiraCartao from './FeiraCartao';
 import AvisoPrivacidade from './AvisoPrivacidade';
 import { aceitarPrivacidade, backendAtivo, CODIGO_PRIVACIDADE_PENDENTE, mensagemParaCodigo, MENSAGEM_SEM_CONEXAO_TRECHO, privacidadeAceita, proporTrecho, salvarPropostaMinha } from '../api';
@@ -927,7 +928,7 @@ export default function MarketMap({
           aria-label={`Cartão da ${tituloDaFeira(selecionada)}`}
           className="sheet absolute inset-x-0 bottom-0 mx-auto max-w-md max-h-[72dvh] flex flex-col z-[1000] bg-papel rounded-t-[28px] overflow-hidden shadow-[0_-8px_30px_rgba(59,42,32,0.15)]"
         >
-          <span aria-hidden="true" className="sheet-handle w-12 h-[5px] rounded-lg bg-[#CCBDA9] mx-auto mt-2.5 mb-2 shrink-0" />
+          <AlcaArrastavel onFechar={fechar} className="pt-2.5 pb-2" />
           <FeiraCartao
             key={selecionada.id}
             market={selecionada}
