@@ -5,6 +5,9 @@ import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { pinoEdicaoIcone } from '../utils/mapIcons';
 import AvisoPrivacidade from './AvisoPrivacidade';
+import AlcaArrastavel from './AlcaArrastavel';
+import useArrasto from '../hooks/useArrasto';
+import useCamada from '../hooks/useCamada';
 import { aceitarPrivacidade, backendAtivo, mensagemParaCodigo, privacidadeAceita, sugerirFeira } from '../api';
 import { diaAtualSaoPaulo, diaNumero, encontrarDuplicada, localizacaoAtual } from '../utils/sugestoes';
 import { dentroDoHorarioDaFeira } from '../utils/confirmacoes';
@@ -100,6 +103,21 @@ export default function AddMarketModal({ isOpen, onClose, onAdd, onEnviado, onVe
     timeEnd: '13:00',
     ra: 'Outra'
   });
+
+  const handleClose = () => {
+    setFormData({ nome: '', address: '', bairro: '', day: backendAtivo ? diaAtualSaoPaulo() : 'Sexta-Feira', timeStart: '07:00', timeEnd: '13:00', ra: 'Outra' });
+    setPinLocation(null);
+    setIsMapVisible(false);
+    setMensagem('');
+    setPodeSalvarLocal(false);
+    setDuplicada(null);
+    setAvisoDuplicada(null);
+    setMostrarPolitica(false);
+    onClose();
+  };
+
+  const arrasto = useArrasto(handleClose);
+  useCamada(isOpen, handleClose);
 
   if (!isOpen) return null;
 
@@ -273,18 +291,6 @@ export default function AddMarketModal({ isOpen, onClose, onAdd, onEnviado, onVe
     enviarComunidade();
   };
 
-  const handleClose = () => {
-    setFormData({ nome: '', address: '', bairro: '', day: backendAtivo ? diaAtualSaoPaulo() : 'Sexta-Feira', timeStart: '07:00', timeEnd: '13:00', ra: 'Outra' });
-    setPinLocation(null);
-    setIsMapVisible(false);
-    setMensagem('');
-    setPodeSalvarLocal(false);
-    setDuplicada(null);
-    setAvisoDuplicada(null);
-    setMostrarPolitica(false);
-    onClose();
-  };
-
   return (
     <div
       ref={dialogRef}
@@ -293,10 +299,10 @@ export default function AddMarketModal({ isOpen, onClose, onAdd, onEnviado, onVe
       aria-modal="true"
       aria-labelledby="modal-title"
     >
-      <div className="bg-papel rounded-t-[20px] sm:rounded-[20px] shadow-[0_1px_3px_rgba(74,49,29,0.14)] w-full max-w-md overflow-hidden border-t sm:border border-linha animate-fade-in motion-reduce:animate-none max-h-[85dvh] flex flex-col">
-        <div className="w-12 h-[5px] rounded-lg bg-[#CCBDA9] mx-auto mt-2.5 mb-4 shrink-0" aria-hidden="true" />
+      <div data-folha className="sheet bg-papel rounded-t-[20px] sm:rounded-[20px] shadow-[0_1px_3px_rgba(74,49,29,0.14)] w-full max-w-md overflow-hidden border-t sm:border border-linha animate-fade-in motion-reduce:animate-none max-h-[85dvh] flex flex-col">
+        <AlcaArrastavel onFechar={handleClose} className="pt-2.5 pb-4" />
 
-        <div className="flex justify-between items-start gap-2 px-4 mb-2 shrink-0">
+        <div {...arrasto} className="flex justify-between items-start gap-2 px-4 mb-2 shrink-0 touch-none">
           <div>
             <p className="text-xs font-extrabold tracking-[0.08em] uppercase text-verde m-0">Colabore com o mapa</p>
             <h2 id="modal-title" className="font-display text-[28px] leading-[1.05] font-extrabold text-tinta m-0">

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Camera, ChevronLeft, ChevronRight, Flag, Trash2, TriangleAlert, X } from 'lucide-react';
 import AvisoPrivacidade from './AvisoPrivacidade';
+import useCamada from '../hooks/useCamada';
 import Fruta from './Frutas';
 import { aceitarPrivacidade, apagarFoto, denunciarFoto, enviarFoto, lerFotos, mensagemParaCodigo, pedirUpload, privacidadeAceita } from '../api';
 import { calculateDistance } from '../utils/distance';
@@ -262,6 +263,9 @@ export default function FeiraFotosServidor({ market, userLat, userLon, userAccur
     setErro(''); setAviso('');
   };
   const cancelarConfirmacao = () => { setConfirmacao(null); acaoRef.current?.focus(); };
+  // O voltar do celular fecha a foto ou a confirmação antes da folha.
+  useCamada(indice !== null, () => setIndice(null));
+  useCamada(Boolean(confirmacao), cancelarConfirmacao);
   const executarConfirmacao = async () => {
     if (!confirmacao || ocupado) return;
     const { tipo, foto } = confirmacao;
@@ -357,7 +361,7 @@ export default function FeiraFotosServidor({ market, userLat, userLon, userAccur
       {!podeEnviar && <p className="text-xs leading-5 text-tinta-2">{motivoPresenca(market, posicaoConhecida)}</p>}
       <p className="photo-tip text-[11px] leading-[1.45] text-tinta-2">Fotografe as barracas de longe, evite rostos e placas de carro.</p>
       {fotoAberta && createPortal(<div className="fixed inset-0 z-[300] flex flex-col select-none overscroll-contain touch-pinch-zoom" style={{ backgroundColor: `color-mix(in srgb, var(--color-tinta) ${Math.round((1 - saida * 0.8) * 100)}%, transparent)` }} role="dialog" aria-modal="true" aria-label={`Foto ${indice + 1} da feira de ${market.bairro}`}>
-        <div className="flex items-center justify-between gap-2 p-2" style={{ opacity: 1 - saida }}>
+        <div className="lightbox-topo flex items-center justify-between gap-2" style={{ opacity: 1 - saida }}>
           <button ref={fecharRef} type="button" onClick={() => setIndice(null)} aria-label="Fechar foto" title="Fechar" className={ICONE}><X size={20} aria-hidden="true" /></button>
           <button data-foto-acao type="button" disabled={ocupado} onClick={(e) => { pedirConfirmacao(idsMeus.has(fotoAberta.id) ? 'apagar' : 'denunciar', fotoAberta, e, aberturaRef.current); setIndice(null); }} aria-label={idsMeus.has(fotoAberta.id) ? 'Apagar esta foto' : 'Denunciar esta foto'} title={idsMeus.has(fotoAberta.id) ? 'Apagar' : 'Denunciar'} className={`${ICONE} disabled:opacity-50`}>
             {idsMeus.has(fotoAberta.id) ? <Trash2 size={18} aria-hidden="true" /> : <Flag size={18} aria-hidden="true" />}
@@ -369,12 +373,15 @@ export default function FeiraFotosServidor({ market, userLat, userLon, userAccur
             className="absolute inset-0 w-full h-full object-contain pointer-events-none motion-reduce:transition-none!"
             style={{ transform: `translate(${arrasto.x}px, ${arrasto.y}px) scale(${1 - saida * 0.25})`, transition: arrasto.x || arrasto.y ? 'none' : 'transform 200ms ease' }} />
         </div>
-        <div className="flex items-center justify-between gap-2 p-2" style={{ opacity: 1 - saida }}>
-          <button data-foto-navegar type="button" onClick={() => setIndice((i) => (i - 1 + visiveis.length) % visiveis.length)} aria-label="Foto anterior" className={ICONE}><ChevronLeft size={20} aria-hidden="true" /></button>
-          <p className="text-xs leading-5 text-papel/80 text-center min-w-0">
-            {indice + 1} de {visiveis.length}{dataDaFoto(fotoAberta.criadoEm) && ` · ${dataDaFoto(fotoAberta.criadoEm)}`}{market.day && market.hours && ` · ${market.day.toLowerCase()}, das ${market.hours.replace(/\s*[–-]\s*/, ' às ')}`}
+        <div className="lightbox-rodape flex flex-col gap-2" style={{ opacity: 1 - saida }}>
+          <p className="text-xs leading-4 text-papel/80 text-center text-balance">
+            {[dataDaFoto(fotoAberta.criadoEm), market.day && market.hours && `${market.day.toLowerCase()}, das ${market.hours.replace(/\s*[–-]\s*/, ' às ')}`].filter(Boolean).join(' · ')}
           </p>
-          <button data-foto-navegar type="button" onClick={() => setIndice((i) => (i + 1) % visiveis.length)} aria-label="Próxima foto" className={ICONE}><ChevronRight size={20} aria-hidden="true" /></button>
+          <div className="flex items-center justify-between gap-2">
+            <button data-foto-navegar type="button" onClick={() => setIndice((i) => (i - 1 + visiveis.length) % visiveis.length)} aria-label="Foto anterior" className={ICONE}><ChevronLeft size={20} aria-hidden="true" /></button>
+            <p className="text-xs leading-4 text-papel/80 text-center tabular-nums">{indice + 1} de {visiveis.length}</p>
+            <button data-foto-navegar type="button" onClick={() => setIndice((i) => (i + 1) % visiveis.length)} aria-label="Próxima foto" className={ICONE}><ChevronRight size={20} aria-hidden="true" /></button>
+          </div>
         </div>
       </div>, document.body)}
     </div>

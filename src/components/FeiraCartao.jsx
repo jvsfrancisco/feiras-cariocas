@@ -3,6 +3,7 @@ import { CircleCheck, Clock, Navigation, Share2, Store, X } from 'lucide-react';
 import Aviso from './Aviso';
 import AvisoPrivacidade from './AvisoPrivacidade';
 import FeiraFotos from './FeiraFotos';
+import useArrasto from '../hooks/useArrasto';
 import SugestaoCartao from './SugestaoCartao';
 import {
   aceitarPrivacidade,
@@ -68,6 +69,7 @@ function FeiraCartaoComum({
   todas,
   dentroDeDialogo = false,
 }) {
+  const arrasto = useArrasto(onFechar);
   const cor = diaCor(market.day);
   const titulo = backendAtivo && market.isCommunityAdded && market.nome
     ? market.nome
@@ -292,7 +294,7 @@ function FeiraCartaoComum({
 
   return (
     <div className="flex flex-col min-h-0 px-4 pb-6">
-      <div className="sheet-top flex items-start justify-between gap-2 shrink-0">
+      <div {...arrasto} className="sheet-top flex items-start justify-between gap-2 shrink-0 touch-none">
         <div>
           <h2
             ref={tituloRef}

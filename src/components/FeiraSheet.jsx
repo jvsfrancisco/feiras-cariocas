@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import FeiraCartao from './FeiraCartao';
 import AlcaArrastavel from './AlcaArrastavel';
+import useCamada from '../hooks/useCamada';
 import { tituloDaFeira } from '../utils/tituloFeira';
 
 // Folha sobre a lista: abre o mesmo cartão com abas do mapa.
@@ -9,6 +10,8 @@ export default function FeiraSheet({ market, onFechar, ...cartao }) {
   const tituloRef = useRef(null);
   const folhaRef = useRef(null);
   const titulo = tituloDaFeira(market);
+
+  useCamada(true, onFechar);
 
   useEffect(() => {
     const anterior = document.activeElement;
@@ -44,6 +47,7 @@ export default function FeiraSheet({ market, onFechar, ...cartao }) {
     <div className="fixed inset-0 z-[200] flex items-end justify-center sm:items-center">
       <div className="absolute inset-0 bg-tinta/30" aria-hidden="true" onClick={onFechar} />
       <section
+        data-folha
         ref={folhaRef}
         role="dialog"
         aria-modal="true"

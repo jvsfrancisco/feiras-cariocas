@@ -7,6 +7,7 @@ maplibregl.setWorkerUrl(maplibreWorkerUrl);
 import { LocateFixed, TriangleAlert } from 'lucide-react';
 import CarregandoMapa from './CarregandoMapa';
 import AlcaArrastavel from './AlcaArrastavel';
+import useCamada from '../hooks/useCamada';
 import FeiraCartao from './FeiraCartao';
 import AvisoPrivacidade from './AvisoPrivacidade';
 import { aceitarPrivacidade, backendAtivo, CODIGO_PRIVACIDADE_PENDENTE, mensagemParaCodigo, MENSAGEM_SEM_CONEXAO_TRECHO, privacidadeAceita, proporTrecho, salvarPropostaMinha } from '../api';
@@ -283,6 +284,11 @@ export default function MarketMap({
     restaurarFocoRef.current = true;
     setDesenho(null);
   };
+
+  // Voltar desfaz uma etapa por vez: motivo, desenho, cartão.
+  useCamada(Boolean(selecionada), fechar);
+  useCamada(Boolean(desenho), cancelarDesenho);
+  useCamada(Boolean(desenho) && desenho.etapa !== 'desenho', () => setDesenho((atual) => ({ ...atual, etapa: 'desenho' })));
 
   // Cria o mapa uma vez.
   useEffect(() => {
@@ -924,6 +930,7 @@ export default function MarketMap({
 
       {selecionada && !desenho && (
         <aside
+          data-folha
           ref={cartaoRef}
           aria-label={`Cartão da ${tituloDaFeira(selecionada)}`}
           className="sheet absolute inset-x-0 bottom-0 mx-auto max-w-md max-h-[72dvh] flex flex-col z-[1000] bg-papel rounded-t-[28px] overflow-hidden shadow-[0_-8px_30px_rgba(59,42,32,0.15)]"
@@ -961,7 +968,7 @@ export default function MarketMap({
           ref={barraRef}
           tabIndex={-1}
           aria-label="Desenhar correção do trecho"
-          className="absolute inset-x-0 bottom-6 z-[1000] mx-auto w-full max-w-md rounded-t-[28px] bg-papel px-4 pt-4 pb-4 shadow-[0_-8px_30px_rgba(59,42,32,0.15)] outline-none focus-visible:ring-2 focus-visible:ring-verde"
+          className="map-acima absolute inset-x-0 bottom-6 z-[1000] mx-auto w-full max-w-md rounded-t-[28px] bg-papel px-4 pt-4 pb-4 shadow-[0_-8px_30px_rgba(59,42,32,0.15)] outline-none focus-visible:ring-2 focus-visible:ring-verde"
         >
           <p className="m-0 font-display text-lg font-extrabold leading-6 text-tinta">Corrigir trecho</p>
           <p className="m-0 mt-2 text-sm leading-5 text-tinta-2">Toque no mapa no começo da feira, em cada esquina e no fim.</p>
@@ -982,7 +989,7 @@ export default function MarketMap({
       )}
 
       {desenho?.etapa === 'motivo' && selecionada && (
-        <section aria-labelledby="motivo-titulo" className="absolute inset-x-0 bottom-6 z-[1000] mx-auto w-full max-w-md max-h-[76dvh] overflow-y-auto rounded-t-[28px] bg-papel px-4 pt-4 pb-4 shadow-[0_-8px_30px_rgba(59,42,32,0.15)]">
+        <section aria-labelledby="motivo-titulo" className="map-acima absolute inset-x-0 bottom-6 z-[1000] mx-auto w-full max-w-md max-h-[76dvh] overflow-y-auto rounded-t-[28px] bg-papel px-4 pt-4 pb-4 shadow-[0_-8px_30px_rgba(59,42,32,0.15)]">
           <h2 ref={motivoTituloRef} tabIndex={-1} id="motivo-titulo" className="m-0 font-display text-2xl font-extrabold text-tinta outline-none">O que mudou?</h2>
           <fieldset className="mt-4 flex flex-col gap-2">
             <legend className="sr-only">Motivo da correção</legend>
@@ -1007,7 +1014,7 @@ export default function MarketMap({
       )}
 
       {desenho?.etapa === 'privacidade' && (
-        <aside className="absolute inset-x-0 bottom-6 z-[1000] mx-auto w-full max-w-md max-h-[76dvh] overflow-y-auto">
+        <aside className="map-acima absolute inset-x-0 bottom-6 z-[1000] mx-auto w-full max-w-md max-h-[76dvh] overflow-y-auto">
           <AvisoPrivacidade
             acao="proposta"
             temPendente
