@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import AvisoPrivacidade from './AvisoPrivacidade';
+import useArrasto from '../hooks/useArrasto';
 import {
   aceitarPrivacidade, apoiarSugestao, denunciarSugestao, lerVotoSugestao,
   mensagemParaCodigo, privacidadeAceita, salvarVotoSugestao,
@@ -14,6 +15,7 @@ export default function SugestaoCartao({ market, onFechar, onAviso, onVotoRegist
   const [voto, setVoto] = useState(() => lerVotoSugestao(market.id));
   const [ocupado, setOcupado] = useState(false);
   const [politica, setPolitica] = useState(null);
+  const arrasto = useArrasto(onFechar);
   const [mensagem, setMensagem] = useState('');
   const [confirmandoDenuncia, setConfirmandoDenuncia] = useState(false);
   const botaoRef = useRef(null);
@@ -65,7 +67,7 @@ export default function SugestaoCartao({ market, onFechar, onAviso, onVotoRegist
     onConfirmar={() => { aceitarPrivacidade(); const acao = politica; const alvo = acao === 'denúncia' ? denunciaRef : botaoRef; setPolitica(null); executar(acao); requestAnimationFrame(() => alvo.current?.focus()); }} />;
 
   return <div className="flex min-h-0 flex-col px-4 pb-6">
-    <div className="flex items-start justify-between gap-2">
+    <div {...arrasto} className="flex touch-none items-start justify-between gap-2">
       <div>
         <h2 ref={tituloRef} tabIndex={-1} className="font-display text-[27px] font-extrabold leading-tight text-tinta outline-none">
           {market.nome || `Feira ${market.bairro}`}

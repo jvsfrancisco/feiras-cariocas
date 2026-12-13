@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, ChevronLeft, ChevronRight, Trash2, TriangleAlert, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Camera, ChevronLeft, ChevronRight, Flag, Trash2, TriangleAlert, X } from 'lucide-react';
 import AvisoPrivacidade from './AvisoPrivacidade';
+import useCamada from '../hooks/useCamada';
 import Fruta from './Frutas';
 import { aceitarPrivacidade, apagarFoto, denunciarFoto, enviarFoto, lerFotos, mensagemParaCodigo, pedirUpload, privacidadeAceita } from '../api';
 import { calculateDistance } from '../utils/distance';
@@ -12,6 +14,7 @@ import { apagarMiniatura, esquecerMinhaFoto, lerFotosOcultas, lerMiniatura, lerM
 
 const SEM_REDE = 'Sem conexão. Tente de novo quando a internet voltar.';
 const BOTAO = 'min-h-12 px-4 rounded-full font-extrabold text-sm focus-visible:ring-2 focus-visible:ring-verde focus-visible:ring-offset-2 outline-none';
+const ICONE = 'grid place-items-center size-12 shrink-0 rounded-full bg-papel text-tinta focus-visible:ring-2 focus-visible:ring-papel focus-visible:ring-offset-2 focus-visible:ring-offset-tinta outline-none';
 const DIAS = ['Domingo', 'Segunda-Feira', 'Terça-Feira', 'Quarta-Feira', 'Quinta-Feira', 'Sexta-Feira', 'Sábado'];
 const DIAS_INGLES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -91,6 +94,8 @@ export default function FeiraFotosServidor({ market, userLat, userLon, userAccur
   const fecharRef = useRef(null);
   const confirmacaoRef = useRef(null);
   const politicaRef = useRef(null);
+  const gestoRef = useRef(null);
+  const [arrasto, setArrasto] = useState({ x: 0, y: 0 });
   const idsMeus = new Set(minhas.map((foto) => foto.id));
   const visiveis = publicas.filter((foto) => !ocultas.includes(foto.id));
   const idsPublicos = new Set(publicas.map((foto) => foto.id));
@@ -164,8 +169,47 @@ export default function FeiraFotosServidor({ market, userLat, userLon, userAccur
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [indice === null, publicas.length, ocultas.length]);
 
+  // Baixa as vizinhas para o arrasto lateral não mostrar um quadro vazio.
+  useEffect(() => {
+    if (indice === null) return;
+    [-1, 1].forEach((passo) => {
+      const url = visiveis[(indice + passo + visiveis.length) % visiveis.length]?.url;
+      if (url) new Image().src = url;
+    });
+  // Só a troca de foto importa; `visiveis` é recriado a cada render.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [indice]);
+
   useEffect(() => { if (confirmacao) confirmacaoRef.current?.focus(); }, [confirmacao]);
   useEffect(() => { if (politica) politicaRef.current?.querySelector('h2')?.focus(); }, [politica]);
+
+  // Gesto da foto: o primeiro movimento trava o eixo (lado troca de foto, para baixo fecha).
+  const soltarGesto = () => { gestoRef.current = null; setArrasto({ x: 0, y: 0 }); };
+  const comecarGesto = (e) => {
+    // Segundo dedo (pinça) ou página ampliada: deixa o navegador cuidar.
+    if (!e.isPrimary || (window.visualViewport?.scale ?? 1) > 1.01) { soltarGesto(); return; }
+    gestoRef.current = { x: e.clientX, y: e.clientY, t: e.timeStamp, eixo: null };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ponteiro já solto */ }
+  };
+  const moverGesto = (e) => {
+    const g = gestoRef.current;
+    if (!g || !e.isPrimary) return;
+    const dx = e.clientX - g.x;
+    const dy = e.clientY - g.y;
+    if (!g.eixo && Math.max(Math.abs(dx), Math.abs(dy)) > 8) g.eixo = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    if (g.eixo) setArrasto(g.eixo === 'x' ? { x: dx, y: 0 } : { x: 0, y: Math.max(0, dy) });
+  };
+  const terminarGesto = (e) => {
+    const g = gestoRef.current;
+    if (!g || !e.isPrimary) return;
+    const dx = e.clientX - g.x;
+    const dy = e.clientY - g.y;
+    soltarGesto();
+    if (g.eixo === 'x' && Math.abs(dx) > 60) setIndice((i) => (i + (dx < 0 ? 1 : visiveis.length - 1)) % visiveis.length);
+    // Fecha arrastando bastante ou com um peteleco rápido.
+    else if (g.eixo === 'y' && (dy > 120 || (dy > 40 && dy / (e.timeStamp - g.t) > 0.5))) setIndice(null);
+  };
+  const saida = Math.min(arrasto.y / 400, 1);
 
   const iniciarEnvio = (tipo) => {
     setErro(''); setAviso('');
@@ -219,6 +263,9 @@ export default function FeiraFotosServidor({ market, userLat, userLon, userAccur
     setErro(''); setAviso('');
   };
   const cancelarConfirmacao = () => { setConfirmacao(null); acaoRef.current?.focus(); };
+  // O voltar do celular fecha a foto ou a confirmação antes da folha.
+  useCamada(indice !== null, () => setIndice(null));
+  useCamada(Boolean(confirmacao), cancelarConfirmacao);
   const executarConfirmacao = async () => {
     if (!confirmacao || ocupado) return;
     const { tipo, foto } = confirmacao;
@@ -254,7 +301,7 @@ export default function FeiraFotosServidor({ market, userLat, userLon, userAccur
       <input ref={entradaGaleriaRef} type="file" accept="image/*" onChange={aoEscolher} className="sr-only" tabIndex={-1} aria-hidden="true" />
       {erro && <p role="alert" className="text-sm leading-6 text-tomate flex items-start gap-2"><TriangleAlert size={16} className="shrink-0 mt-1" aria-hidden="true" />{erro}</p>}
       {aviso && <p role="status" className="text-sm leading-6 text-verde-escuro">{aviso}</p>}
-      {estado === 'carregando' && <p role="status" className="text-sm leading-6 text-tinta-2 text-center">Abrindo as fotos...</p>}
+      {estado === 'carregando' && <p role="status" className="text-sm leading-6 text-tinta-2 text-center">Abrindo as fotos…</p>}
       {estado === 'pronto' && visiveis.length === 0 && minhasSemPublico.length === 0 && antigas.length === 0 && (
         <div className="photos-empty flex flex-col items-center gap-2 py-2 text-center">
           <Fruta nome="tomato" className="w-24 h-24" />
@@ -313,18 +360,30 @@ export default function FeiraFotosServidor({ market, userLat, userLon, userAccur
       </div>
       {!podeEnviar && <p className="text-xs leading-5 text-tinta-2">{motivoPresenca(market, posicaoConhecida)}</p>}
       <p className="photo-tip text-[11px] leading-[1.45] text-tinta-2">Fotografe as barracas de longe, evite rostos e placas de carro.</p>
-      {fotoAberta && <div className="fixed inset-0 z-[300] bg-tinta/90 p-4 flex flex-col items-center justify-center gap-4" role="dialog" aria-modal="true" aria-label={`Foto ${indice + 1} da feira de ${market.bairro}`}>
-        <button ref={fecharRef} type="button" onClick={() => setIndice(null)} aria-label="Fechar foto" className={`${BOTAO} self-end bg-papel text-tinta inline-flex items-center gap-2`}><X size={20} aria-hidden="true" />Fechar</button>
-        <img src={fotoAberta.url} alt={`Foto da feira de ${market.bairro}`} width="1600" height="1600" className="max-w-full max-h-[70dvh] object-contain" />
-        <p className="text-sm text-papel text-center">{dataDaFoto(fotoAberta.criadoEm)}{market.day && market.hours && ` · ${market.day.toLowerCase()}, das ${market.hours.replace(/\s*[–-]\s*/, ' às ')}`}</p>
-        <div className="flex gap-2 w-full max-w-md justify-between">
-          <button data-foto-navegar type="button" onClick={() => setIndice((i) => (i - 1 + visiveis.length) % visiveis.length)} className={`${BOTAO} bg-papel text-tinta inline-flex items-center gap-2`}><ChevronLeft size={20} aria-hidden="true" />Anterior</button>
-          <button data-foto-navegar type="button" onClick={() => setIndice((i) => (i + 1) % visiveis.length)} className={`${BOTAO} bg-papel text-tinta inline-flex items-center gap-2`}>Próxima<ChevronRight size={20} aria-hidden="true" /></button>
+      {fotoAberta && createPortal(<div className="fixed inset-0 z-[300] flex flex-col select-none overscroll-contain touch-pinch-zoom" style={{ backgroundColor: `color-mix(in srgb, var(--color-tinta) ${Math.round((1 - saida * 0.8) * 100)}%, transparent)` }} role="dialog" aria-modal="true" aria-label={`Foto ${indice + 1} da feira de ${market.bairro}`}>
+        <div className="lightbox-topo flex items-center justify-between gap-2" style={{ opacity: 1 - saida }}>
+          <button ref={fecharRef} type="button" onClick={() => setIndice(null)} aria-label="Fechar foto" title="Fechar" className={ICONE}><X size={20} aria-hidden="true" /></button>
+          <button data-foto-acao type="button" disabled={ocupado} onClick={(e) => { pedirConfirmacao(idsMeus.has(fotoAberta.id) ? 'apagar' : 'denunciar', fotoAberta, e, aberturaRef.current); setIndice(null); }} aria-label={idsMeus.has(fotoAberta.id) ? 'Apagar esta foto' : 'Denunciar esta foto'} title={idsMeus.has(fotoAberta.id) ? 'Apagar' : 'Denunciar'} className={`${ICONE} disabled:opacity-50`}>
+            {idsMeus.has(fotoAberta.id) ? <Trash2 size={18} aria-hidden="true" /> : <Flag size={18} aria-hidden="true" />}
+          </button>
         </div>
-        <button data-foto-acao type="button" disabled={ocupado} onClick={(e) => { pedirConfirmacao(idsMeus.has(fotoAberta.id) ? 'apagar' : 'denunciar', fotoAberta, e, aberturaRef.current); setIndice(null); }} className="text-sm text-papel/75 underline underline-offset-4 hover:text-papel focus-visible:text-papel focus-visible:ring-2 focus-visible:ring-papel outline-none disabled:opacity-50">
-          {idsMeus.has(fotoAberta.id) ? 'Apagar' : 'Denunciar esta foto'}
-        </button>
-      </div>}
+        <div className="relative flex-1 min-h-0"
+          onPointerDown={comecarGesto} onPointerMove={moverGesto} onPointerUp={terminarGesto} onPointerCancel={soltarGesto}>
+          <img src={fotoAberta.url} alt={`Foto da feira de ${market.bairro}`} width="1600" height="1600" draggable={false}
+            className="absolute inset-0 w-full h-full object-contain pointer-events-none motion-reduce:transition-none!"
+            style={{ transform: `translate(${arrasto.x}px, ${arrasto.y}px) scale(${1 - saida * 0.25})`, transition: arrasto.x || arrasto.y ? 'none' : 'transform 200ms ease' }} />
+        </div>
+        <div className="lightbox-rodape flex flex-col gap-2" style={{ opacity: 1 - saida }}>
+          <p className="text-xs leading-4 text-papel/80 text-center text-balance">
+            {[dataDaFoto(fotoAberta.criadoEm), market.day && market.hours && `${market.day.toLowerCase()}, das ${market.hours.replace(/\s*[–-]\s*/, ' às ')}`].filter(Boolean).join(' · ')}
+          </p>
+          <div className="flex items-center justify-between gap-2">
+            <button data-foto-navegar type="button" onClick={() => setIndice((i) => (i - 1 + visiveis.length) % visiveis.length)} aria-label="Foto anterior" className={ICONE}><ChevronLeft size={20} aria-hidden="true" /></button>
+            <p className="text-xs leading-4 text-papel/80 text-center tabular-nums">{indice + 1} de {visiveis.length}</p>
+            <button data-foto-navegar type="button" onClick={() => setIndice((i) => (i + 1) % visiveis.length)} aria-label="Próxima foto" className={ICONE}><ChevronRight size={20} aria-hidden="true" /></button>
+          </div>
+        </div>
+      </div>, document.body)}
     </div>
   );
 }

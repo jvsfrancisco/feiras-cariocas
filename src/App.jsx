@@ -10,6 +10,7 @@ import Aviso from './components/Aviso';
 import CarregandoMapa from './components/CarregandoMapa';
 import AvisoPrivacidade from './components/AvisoPrivacidade';
 import { useMarkets } from './hooks/useMarkets';
+import useCamada from './hooks/useCamada';
 import {
   apagarMeusDados,
   backendAtivo,
@@ -364,6 +365,8 @@ export default function App() {
   const [touchEnd, setTouchEnd] = useState(null);
 
   const handleTouchStart = (e) => {
+    // Foto em tela cheia é portal: o toque sobe pelo React, mas não está dentro do main.
+    if (!e.currentTarget.contains(e.target)) return;
     setTouchStart(e.targetTouches[0].clientX);
   };
 
@@ -406,6 +409,7 @@ export default function App() {
       : 'Tente outro bairro ou veja todos os dias.';
 
   const modoMapa = viewMode === 'map';
+  useCamada(modoMapa, () => setViewMode('list'));
   const feiraAberta = processedMarkets.find((m) => m.id === abertaId) ?? null;
   const fecharFolha = useCallback(() => setAbertaId(null), []);
   const sugestaoAtualizada = useCallback(() => {

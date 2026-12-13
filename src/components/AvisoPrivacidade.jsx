@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import AlcaArrastavel from './AlcaArrastavel';
+import useArrasto from '../hooks/useArrasto';
+import useCamada from '../hooks/useCamada';
 
 export default function AvisoPrivacidade({
   temPendente = false,
@@ -18,6 +21,9 @@ export default function AvisoPrivacidade({
   const confirmarRef = useRef(null);
   const fecharRef = useRef(null);
   const confirmouRef = useRef(false);
+  // Dentro de um cartão ou modal (sem alça) quem arrasta é a folha de fora.
+  const arrasto = useArrasto(onCancelar);
+  useCamada(true, onCancelar);
 
   useEffect(() => {
     if (!modoConsulta) return;
@@ -45,15 +51,15 @@ export default function AvisoPrivacidade({
 
   return (
     <div
+      data-folha={mostrarAlca ? true : undefined}
       role={dentroDeDialogo ? undefined : 'dialog'}
       aria-modal={modoConsulta ? 'true' : undefined}
       aria-labelledby={dentroDeDialogo ? undefined : 'privacy-title'}
       aria-describedby={dentroDeDialogo ? undefined : 'privacy-desc'}
       className={`confirm-sheet pointer-events-auto w-full max-w-md bg-papel rounded-t-[28px] pt-4 px-4 pb-6 flex flex-col animate-fade-in motion-reduce:animate-none ${className}`.trim()}
     >
-      {mostrarAlca && (
-        <div aria-hidden="true" className="sheet-handle w-12 h-[5px] rounded-lg bg-[#CCBDA9] mx-auto mb-4" />
-      )}
+      {mostrarAlca && <AlcaArrastavel onFechar={onCancelar} className="-mt-4 pt-4 pb-4" />}
+      <div {...(mostrarAlca ? arrasto : {})} className={mostrarAlca ? 'touch-none' : undefined}>
       <p className="eyebrow text-[11px] font-extrabold tracking-[0.16em] uppercase text-tinta-2 mb-2">
         Privacidade e LGPD
       </p>
@@ -65,6 +71,7 @@ export default function AvisoPrivacidade({
       >
         {modoConsulta ? 'Privacidade e dados' : <>Antes de compartilhar {acao === 'foto' ? 'sua foto' : acao === 'voto' ? 'seu voto' : acao === 'proposta' ? 'sua proposta' : acao === 'sugestão' ? 'sua sugestão' : acao === 'apoio' ? 'seu apoio' : acao === 'denúncia' ? 'sua denúncia' : 'sua confirmação'}</>}
       </h2>
+      </div>
       <div id="privacy-desc" className="text-[12px] leading-[1.5] text-tinta-2 space-y-2 mb-4">
         <p className="m-0">
           <strong className="text-tinta">O que sai do aparelho:</strong> {acao === 'foto'
