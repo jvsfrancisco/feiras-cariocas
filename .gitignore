@@ -11,6 +11,16 @@ node_modules
 dist
 dist-ssr
 *.local
+.env
+.env.*
+!.env.example
+
+# Ferramentas locais (config do Supabase/Vercel, skills, agentes)
+.vercel/
+supabase/.temp/
+.agents/
+.claude/
+skills-lock.json
 
 # Editor directories and files
 .vscode/*

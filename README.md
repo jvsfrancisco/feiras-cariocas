@@ -14,8 +14,9 @@ Mapa colaborativo das feiras livres do Rio de Janeiro. Mostra onde e em que hor�
 Fontes dos dados:
 
 - Lista oficial de feiras livres da Prefeitura do Rio (PDF).
-- Horários e notas do Google Maps. São informações de terceiros e podem estar desatualizadas.
+- Horários: podem estar desatualizados; confirme com quem está na feira.
 - Confirmações de quem esteve na feira.
+- Contornos dos bairros e ruas (`src/data/regioes.json`): © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright), licença ODbL.
 
 ## Tecnologias
 
@@ -103,4 +104,4 @@ src/
 
 ## Licença
 
-Sem licença definida. Todos os direitos são reservados ao autor até que uma licença seja escolhida.
+Código sob a [licença MIT](LICENSE). Os dados de terceiros listados acima seguem as licenças de suas fontes.

@@ -12,11 +12,11 @@ Morador do Rio de Janeiro que quer saber onde tem feira livre hoje, muitas vezes
 
 ## Product Purpose
 
-O Olha a Feira junta a lista oficial de feiras livres da Prefeitura do Rio, horários do Google Maps e confirmações de quem está na feira, num mapa só. Sucesso: a pessoa descobre se a feira está acontecendo antes de ir, e quem chega deixa a confirmação para quem vem depois.
+O Olha a Feira junta a lista oficial de feiras livres da Prefeitura do Rio, horários informados e confirmações de quem está na feira, num mapa só. Sucesso: a pessoa descobre se a feira está acontecendo antes de ir, e quem chega deixa a confirmação para quem vem depois.
 
 ## Positioning
 
-Três fontes num lugar só, cada dado com a origem indicada, e confirmação de quem está no local com data. A feira é desenhada como trecho de rua no mapa, não como ponto.
+Fontes num lugar só, cada dado com a origem indicada, e confirmação de quem está no local com data. A feira é desenhada como trecho de rua no mapa, não como ponto.
 
 ## Operating Context
 
@@ -29,10 +29,10 @@ Três fontes num lugar só, cada dado com a origem indicada, e confirmação de 
 - Lista por dia, mapa com a feira, confirmação "tem feira aqui agora?" com Sim ou Não, foto opcional.
 - Confirmações exigem proximidade e horário; sem isso, o app não pergunta.
 - Localização não fica ligada ao nome da pessoa.
-- Login com Google é opcional.
-- Dados de horário vêm do Google Maps e devem ser tratados como fonte, não como verdade absoluta.
+- Sem cadastro: autenticação anônima, protegida por Cloudflare Turnstile.
+- Horários podem estar desatualizados e devem ser tratados como fonte, não como verdade absoluta.
 - Terminologia: "feira livre", "confirmada há X dias", "contestada", "sugerida".
-- Ainda não existe backend; confirmações e fotos são desenho.
+- Backend em Supabase: confirmações, fotos, trechos e avisos de bairro.
 
 ## Brand Commitments
 
@@ -42,7 +42,6 @@ Três fontes num lugar só, cada dado com a origem indicada, e confirmação de 
 ## Evidence on Hand
 
 - Lista oficial da Prefeitura do Rio, em PDF.
-- Busca no Google Maps por "onde tem feira livre hoje no Rio", com nomes, ruas, horários e notas (print em mãos).
 - Três cruzamentos da Rua Mearim, em Grajaú, para desenhar o trecho:
   - borda do mato × Mearim: -22.924313, -43.261316
   - Mearim × Grajaú: -22.923528, -43.261733
