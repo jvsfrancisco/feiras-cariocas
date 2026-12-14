@@ -1,6 +1,6 @@
-import { calculateDistance } from './distance.js';
-import { carregarConfirmacoes, salvarConfirmacoes } from './confirmacoes.js';
-import { reChavearFotos } from './fotos.js';
+import { calculateDistance } from '../utils/distance.js';
+import { carregarConfirmacoes, salvarConfirmacoes } from '../feira/confirmacoes.js';
+import { reChavearFotos } from '../feira/fotos.js';
 
 const DIAS = ['Domingo', 'Segunda-Feira', 'Terça-Feira', 'Quarta-Feira', 'Quinta-Feira', 'Sexta-Feira', 'Sábado'];
 export const CHAVE_IDS_SUGESTOES = 'olhafeira_ids_sugestoes';

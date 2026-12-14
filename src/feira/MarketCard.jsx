@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
 import { CircleCheck, Clock, Navigation, Star, Store } from 'lucide-react';
-import { textoConfirmada } from '../utils/confirmacoes';
-import { diaCurto, formatarKm, modoSugerido, urlGoogleMaps } from '../utils/rotas';
-import { diaCor } from '../utils/diaCor';
-import { registrarFeiras, tituloDaFeira } from '../utils/tituloFeira';
+import { textoConfirmada } from './confirmacoes';
+import { diaCurto, formatarKm, modoSugerido, urlGoogleMaps } from './rotas';
+import { diaCor } from './diaCor';
+import { registrarFeiras, tituloDaFeira } from './tituloFeira';
 import { backendAtivo } from '../api';
-import Toldo from './Toldo';
+import Toldo from '../components/Toldo';
 
 export default function MarketCard({ market, userLat, userLon, index = 0, diasConfirmada = null, agora = false, mostrarDia = false, onAbrir }) {
   useMemo(() => registrarFeiras([market]), [market]);

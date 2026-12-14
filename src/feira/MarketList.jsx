@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import MarketCard from './MarketCard';
-import Fruta from './Frutas';
+import Fruta from '../components/Frutas';
 import { Check, ChevronDown } from 'lucide-react';
-import { acontecendoAgora } from '../utils/diaCor';
+import { acontecendoAgora } from './diaCor';
 
 const ITENS_POR_PAGINA = 12;
 

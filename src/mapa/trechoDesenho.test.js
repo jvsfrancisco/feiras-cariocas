@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { analisarTrechoDesenhado } from './trechoDesenho.js';
-import { dentroDoHorarioDaFeira } from './confirmacoes.js';
+import { dentroDoHorarioDaFeira } from '../feira/confirmacoes.js';
 
 const feira = { lat: -22.9, lng: -43.2, day: 'Quarta-Feira', hours: '08:00–12:00' };
 const erro = (pontos) => analisarTrechoDesenhado(pontos, feira).erro;

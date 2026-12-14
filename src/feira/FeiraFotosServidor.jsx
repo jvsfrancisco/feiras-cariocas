@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Camera, ChevronLeft, ChevronRight, Flag, Trash2, TriangleAlert, X } from 'lucide-react';
-import AvisoPrivacidade from './AvisoPrivacidade';
+import AvisoPrivacidade from '../components/AvisoPrivacidade';
 import useCamada from '../hooks/useCamada';
-import Fruta from './Frutas';
+import Fruta from '../components/Frutas';
 import { aceitarPrivacidade, apagarFoto, denunciarFoto, enviarFoto, lerFotos, mensagemParaCodigo, pedirUpload, privacidadeAceita } from '../api';
 import { calculateDistance } from '../utils/distance';
-import { dentroDoHorarioDaFeira, distanciaAoTrechoMetros, lerHorario } from '../utils/confirmacoes';
-import { listarFotos, removerFoto } from '../utils/fotos';
-import { localizacaoAtual } from '../utils/sugestoes';
-import { prepararFoto } from '../utils/comprimirFoto';
-import { apagarMiniatura, esquecerMinhaFoto, lerFotosOcultas, lerMiniatura, lerMinhasFotos, ocultarFoto, salvarMiniatura, salvarMinhaFoto } from '../utils/fotosServidor';
+import { dentroDoHorarioDaFeira, distanciaAoTrechoMetros, lerHorario } from './confirmacoes';
+import { listarFotos, removerFoto } from './fotos';
+import { localizacaoAtual } from '../sugestoes/sugestoes';
+import { prepararFoto } from './comprimirFoto';
+import { apagarMiniatura, esquecerMinhaFoto, lerFotosOcultas, lerMiniatura, lerMinhasFotos, ocultarFoto, salvarMiniatura, salvarMinhaFoto } from './fotosServidor';
 
 const SEM_REDE = 'Sem conexão. Tente de novo quando a internet voltar.';
 const BOTAO = 'min-h-12 px-4 rounded-full font-extrabold text-sm focus-visible:ring-2 focus-visible:ring-verde focus-visible:ring-offset-2 outline-none';

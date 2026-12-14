@@ -1,6 +1,6 @@
 // Elementos HTML dos marcadores do mapa (MapLibre). Sem Leaflet.
-import { diaCor } from './diaCor';
-import { tituloDaFeira } from './tituloFeira';
+import { diaCor } from '../feira/diaCor';
+import { tituloDaFeira } from '../feira/tituloFeira';
 
 const PAPEL = '#FFFDF8';
 

@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { CircleCheck, Clock, Navigation, Share2, Store, X } from 'lucide-react';
-import Aviso from './Aviso';
-import AvisoPrivacidade from './AvisoPrivacidade';
+import Aviso from '../avisos/Aviso';
+import AvisoPrivacidade from '../components/AvisoPrivacidade';
 import FeiraFotos from './FeiraFotos';
 import useArrasto from '../hooks/useArrasto';
-import SugestaoCartao from './SugestaoCartao';
+import SugestaoCartao from '../sugestoes/SugestaoCartao';
 import {
   aceitarPrivacidade,
   backendAtivo,
@@ -18,14 +18,14 @@ import {
   votarTrecho,
   sugerirFeira,
 } from '../api';
-import { diaNumero, localizacaoAtual, vincularFeiraLocal } from '../utils/sugestoes';
+import { diaNumero, localizacaoAtual, vincularFeiraLocal } from '../sugestoes/sugestoes';
 import { calculateDistance } from '../utils/distance';
-import { dentroDoHorarioDaFeira, textoConfirmada } from '../utils/confirmacoes';
-import { formatarKm, modoSugerido, urlGoogleMaps } from '../utils/rotas';
-import { diaCor } from '../utils/diaCor';
-import { diasParaTerminar } from '../utils/diasTermino';
-import { tituloDaFeira } from '../utils/tituloFeira';
-import { compartilharFeira, gerarCartaoFeira } from '../utils/cartaoFeira';
+import { dentroDoHorarioDaFeira, textoConfirmada } from './confirmacoes';
+import { formatarKm, modoSugerido, urlGoogleMaps } from './rotas';
+import { diaCor } from './diaCor';
+import { diasParaTerminar } from './diasTermino';
+import { tituloDaFeira } from './tituloFeira';
+import { compartilharFeira, gerarCartaoFeira } from './cartaoFeira';
 
 
 const ABAS = [

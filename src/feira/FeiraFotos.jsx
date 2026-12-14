@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, Trash2, TriangleAlert } from 'lucide-react';
-import Fruta from './Frutas';
-import { MAX_FOTOS, adicionarFoto, listarFotos, removerFoto } from '../utils/fotos';
+import Fruta from '../components/Frutas';
+import { MAX_FOTOS, adicionarFoto, listarFotos, removerFoto } from './fotos';
 import { backendAtivo } from '../api';
 import FeiraFotosServidor from './FeiraFotosServidor';
 

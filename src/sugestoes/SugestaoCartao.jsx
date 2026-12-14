@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import AvisoPrivacidade from './AvisoPrivacidade';
+import AvisoPrivacidade from '../components/AvisoPrivacidade';
 import useArrasto from '../hooks/useArrasto';
 import {
   aceitarPrivacidade, apoiarSugestao, denunciarSugestao, lerVotoSugestao,

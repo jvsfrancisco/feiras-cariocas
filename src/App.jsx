@@ -2,12 +2,12 @@ import { lazy, Suspense, useCallback, useState, useEffect, useMemo, useRef } fro
 import { Bell, List, LocateFixed, Plus, Search } from 'lucide-react';
 import Header from './components/Header';
 import Hero from './components/Hero';
-import FilterBar from './components/FilterBar';
-import MarketList from './components/MarketList';
+import FilterBar from './feira/FilterBar';
+import MarketList from './feira/MarketList';
 import Fruta, { MarcaTomate } from './components/Frutas';
-import { acontecendoAgora } from './utils/diaCor';
-import Aviso from './components/Aviso';
-import CarregandoMapa from './components/CarregandoMapa';
+import { acontecendoAgora } from './feira/diaCor';
+import Aviso from './avisos/Aviso';
+import CarregandoMapa from './mapa/CarregandoMapa';
 import AvisoPrivacidade from './components/AvisoPrivacidade';
 import { useMarkets } from './hooks/useMarkets';
 import useCamada from './hooks/useCamada';
@@ -20,7 +20,7 @@ import {
   sincronizarFilaConfirmacoes,
 } from './api';
 import { calculateDistance, sortMarketsByDistance } from './utils/distance';
-import { appendCoordinates } from './utils/geocoding';
+import { appendCoordinates } from './mapa/geocoding';
 import {
   carregarConfirmacoes,
   diasDesde,
@@ -28,18 +28,18 @@ import {
   nomeDoDia,
   salvarConfirmacoes,
   ultimasConfirmacoesSim,
-} from './utils/confirmacoes';
+} from './feira/confirmacoes';
 
 // Deslocamento mínimo (km) antes de atualizar a posição: evita reordenar a lista a cada tick do GPS.
 const DESLOCAMENTO_MINIMO_KM = 0.025;
 
 // O mapa (MapLibre GL) é pesado: só baixa quando alguém abre o mapa.
-const MarketMap = lazy(() => import('./components/MarketMap'));
+const MarketMap = lazy(() => import('./mapa/MarketMap'));
 // Folha de detalhes (cartão, fotos e dados de regiões) só baixa ao abrir uma feira.
 const FeiraSheet = lazy(() =>
   Promise.all([
-    import('./components/FeiraSheet'),
-    import('./utils/regiao'),
+    import('./feira/FeiraSheet'),
+    import('./mapa/regiao'),
   ]).then(([sheetMod, regiaoMod]) => ({
     default: function FeiraSheetComRegiao(props) {
       return (
@@ -52,11 +52,11 @@ const FeiraSheet = lazy(() =>
   })),
 );
 // Modal de cadastro (carrega Leaflet e confete): só baixa quando o usuário abre.
-const AddMarketModal = lazy(() => import('./components/AddMarketModal'));
+const AddMarketModal = lazy(() => import('./sugestoes/AddMarketModal'));
 // Pergunta presencial só aparece perto de uma feira no horário dela.
 const ConfirmPrompt = lazy(() => import('./components/ConfirmPrompt'));
 
-const AvisoBairroSheet = lazy(() => import('./components/AvisoBairroSheet'));
+const AvisoBairroSheet = lazy(() => import('./avisos/AvisoBairroSheet'));
 
 const carregandoFolha = (
   <div
@@ -304,7 +304,7 @@ export default function App() {
     return apagarMeusDados()
       .then(async (res) => {
         if (res?.codigo !== 'ok') return false;
-        const { limparFotosEnviadas } = await import('./utils/fotosServidor');
+        const { limparFotosEnviadas } = await import('./feira/fotosServidor');
         await limparFotosEnviadas();
         setConfirmacoes([]);
         recarregarPublicos();

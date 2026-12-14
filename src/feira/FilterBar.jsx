@@ -1,5 +1,5 @@
-import { nomeDoDia } from '../utils/confirmacoes';
-import { DIAS_COM_COR, diaCor } from '../utils/diaCor';
+import { nomeDoDia } from './confirmacoes';
+import { DIAS_COM_COR, diaCor } from './diaCor';
 import { LocateFixed } from 'lucide-react';
 
 const ROTULOS = {

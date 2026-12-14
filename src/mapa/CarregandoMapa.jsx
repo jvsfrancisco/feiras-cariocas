@@ -1,4 +1,4 @@
-import Fruta from './Frutas';
+import Fruta from '../components/Frutas';
 
 const FRUTAS = ['tomato', 'mango', 'lime', 'orange', 'avocado'];
 

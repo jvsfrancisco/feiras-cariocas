@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import AlcaArrastavel from './AlcaArrastavel';
-import AvisoPrivacidade from './AvisoPrivacidade';
+import AlcaArrastavel from '../components/AlcaArrastavel';
+import AvisoPrivacidade from '../components/AvisoPrivacidade';
 import useArrasto from '../hooks/useArrasto';
 import useCamada from '../hooks/useCamada';
 import {
