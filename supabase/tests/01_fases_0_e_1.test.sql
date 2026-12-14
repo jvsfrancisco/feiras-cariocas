@@ -519,8 +519,8 @@ SELECT is(
       AND pg_catalog.has_function_privilege('anon', p.oid, 'EXECUTE')
     ORDER BY 1
   ),
-  ARRAY['public.cancelar_aviso', 'public.ping', 'public.registrar_aviso'],
-  'Critério 16.4: anon tem EXECUTE apenas em public.ping e nas funções de aviso de bairro'
+  ARRAY['public.ping'],
+  'Critério 16.4: anon tem EXECUTE apenas em public.ping'
 );
 
 -- 23. Funções em pg_proc com EXECUTE para authenticated == apenas apagar_meus_dados, confirmar, ping, propor_trecho e votar_trecho

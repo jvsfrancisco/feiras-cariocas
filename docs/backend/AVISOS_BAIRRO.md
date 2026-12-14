@@ -1,59 +1,62 @@
 # Avisos por bairro (notificação web)
 
-Status: proposta aprovada pelo dono, implementação pendente.
+Status: implementado no código, falta implantar (ver "Implantação").
 
 ## O que faz
 
-- A pessoa ativa o aviso e escolhe **um bairro**.
-- Todo dia, às **7h (horário de Brasília)**, o servidor envia uma notificação para quem escolheu o bairro, se houver feira nele naquele dia: "Tem feira no Caju hoje, das 6h às 13h."
-- Funciona com o app instalado (PWA). No Android, pelo Chrome. No iPhone, só depois de instalar na tela de início (iOS 16.4 ou mais novo).
+- A pessoa toca em "Avisar meu bairro" e escolhe **um bairro**.
+- Todo dia, às **7h (horário de Brasília)**, o servidor envia uma notificação para quem escolheu o bairro, se houver feira nele naquele dia. Título: "Tem feira hoje: Tijuca". Corpo: "Rua X, das 7h às 13h."
+- Com mais de uma feira no bairro, vai uma só notificação: "2 feiras: Rua X e mais 1, das 7h às 13h."
+- Funciona no Chrome e no Firefox. No iPhone, só com o app instalado na tela de início (iOS 16.4 ou mais novo).
 
 ## O que não faz
 
-- Não usa localização. Não sabe se a pessoa está perto da feira.
+- Não usa localização.
 - Não avisa em tempo real. Só o aviso diário.
 
 ## Privacidade
 
-- Guarda: identificador anônimo do aparelho (`client_uuid`, o mesmo das confirmações), bairro escolhido, dados da inscrição push (`endpoint`, `p256dh`, `auth`), data de criação.
+- Guarda: hash do identificador anônimo da sessão, bairro, dados da inscrição push (`endpoint`, `p256dh`, `auth`) e data.
 - Não guarda: coordenadas, IP, nome, e-mail.
-- Desativar apaga a linha. Inscrição que o navegador recusou (erro 410/404) é apagada no envio.
+- Desativar apaga a linha, assim como "apagar meus dados". Inscrição recusada pelo serviço de push (404/410) é apagada no envio.
 
-## Modelo de dados (Supabase)
+## Banco
 
-Tabela `public.avisos_inscricoes`:
-
-- `client_uuid uuid primary key`
-- `bairro text not null` (valor de `bairro` em `src/data/feiras.js`)
-- `endpoint text not null unique`
-- `p256dh text not null`
-- `auth text not null`
-- `criado_em timestamptz default now()`
-
-RLS ligado. Sem leitura pública. Escrita só pela RPC `registrar_aviso` (anon) e `cancelar_aviso` (anon), ambas com `security definer`, recebendo `client_uuid` e validando que o bairro existe.
+- Tabela `public.avisos_inscricoes` (migração `20261113000100`), com RLS e sem políticas.
+- Migração `20261214000100`: `registrar_aviso(p_bairro, p_endpoint, p_p256dh, p_auth)` e `cancelar_aviso(p_endpoint)` usam `auth.uid()`, só para `authenticated`. `avisos_do_dia()` só para `service_role`.
 
 ## Envio
 
-- Edge Function `avisos`, rota `POST /avisos/enviar`, chamada só com o segredo `AVISOS_EDGE_SECRET`, no mesmo padrão da função `fotos`.
-- Lê as feiras do dia e, para cada bairro com feira, envia a notificação às inscrições desse bairro.
-- Chaves VAPID: `VAPID_PUBLIC_KEY` (também vai no front), `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT` (`mailto:` do dono) como segredos da função. A chave privada nunca vai ao navegador.
-- Agendamento: `pg_cron` às 10:00 UTC (7h de Brasília), com `pg_net`, igual à limpeza de fotos. A chave usada na chamada fica no Vault.
+- Edge Function `avisos`, `POST /avisos/enviar`, autenticada por `Authorization: Bearer <AVISOS_EDGE_SECRET>`.
+- A função só fala com os serviços de push conhecidos (Google, Mozilla, Apple, Microsoft).
+- Testes: `deno test supabase/functions/avisos/`.
 
 ## Front-end
 
-- `public/sw.js`: service worker que mostra a notificação e abre o app ao clicar.
-- Registro do service worker e pedido de permissão só quando a pessoa tocar em "Avisar meu bairro". Nunca pedir ao abrir o app.
-- Tela: escolher bairro, ativar, desativar. Texto curto, sem jargão.
-- Respeitar as regras de UI do projeto: grade de 8 px, tokens de cor, ícones lucide.
+- `public/sw.js` mostra a notificação e abre `/app` no toque.
+- `src/api/avisos.js` e `src/components/AvisoBairroSheet.jsx`.
+- O botão só aparece com `VITE_VAPID_PUBLIC_KEY` definida. A permissão só é pedida quando a pessoa toca em ativar.
 
-## Ordem de entrega (PRs pequenas)
+## Implantação
 
-1. Tabela, RLS e RPCs (migração nova, só SQL).
-2. Edge Function de envio, com testes locais do formato da mensagem.
-3. Service worker e inscrição no front, atrás de uma flag.
-4. Agendamento no cron e teste no celular.
+1. Gerar o par VAPID: `npx web-push generate-vapid-keys`.
+2. Aplicar a migração `20261214000100_avisos_push.sql`.
+3. Segredos da função: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (um `mailto:` de contato) e `AVISOS_EDGE_SECRET` (texto aleatório longo).
+4. `supabase functions deploy avisos --no-verify-jwt`.
+5. Guardar o segredo no Vault e agendar (SQL, trocando `<SEGREDO>`):
 
-## Pendências do dono
+```sql
+SELECT vault.create_secret('<SEGREDO>', 'avisos_edge_secret');
 
-- Gerar o par VAPID e guardar `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` e `AVISOS_EDGE_SECRET` nos segredos da função.
-- Atualizar `docs/backend/REQUISITOS.md` com esta seção antes do deploy.
+SELECT cron.schedule('avisos-bairro', '0 10 * * *', $$
+  SELECT net.http_post(
+    url := 'https://luxyogfsvydfovwgfjso.supabase.co/functions/v1/avisos/enviar',
+    headers := pg_catalog.jsonb_build_object('Authorization', 'Bearer ' ||
+      (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'avisos_edge_secret')),
+    timeout_milliseconds := 30000
+  );
+$$);
+```
+
+6. Na Vercel, definir `VITE_VAPID_PUBLIC_KEY` com a chave pública e fazer o deploy.
+7. Ativar num celular e disparar o envio uma vez à mão para conferir.

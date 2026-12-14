@@ -11,6 +11,7 @@ export const backendAtivo = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
 export const CHAVE_SESSAO = 'olhafeira_sessao_supabase';
 export const CHAVE_PRIVACIDADE = 'olhafeira_privacidade_aceita';
+export const CHAVE_AVISO = 'olhafeira_aviso_bairro';
 export const CODIGO_PRIVACIDADE_PENDENTE = 'privacidade_pendente';
 export const CODIGO_CAPTCHA = 'captcha';
 
@@ -417,9 +418,17 @@ export async function apagarMeusDados() {
     localStorage.removeItem('olhafeira_propostas_trecho');
     localStorage.removeItem('olhafeira_ids_sugestoes');
     localStorage.removeItem('olhafeira_votos_sugestao');
+    localStorage.removeItem(CHAVE_AVISO);
     localStorage.removeItem(CHAVE_PRIVACIDADE);
   } catch {
     // Ignora falha ao limpar armazenamento local
+  }
+  try {
+    const registro = await globalThis.navigator?.serviceWorker?.getRegistration();
+    const inscricao = await registro?.pushManager?.getSubscription();
+    await inscricao?.unsubscribe();
+  } catch {
+    // O servidor já apagou a inscrição
   }
   return { codigo: 'ok' };
 }

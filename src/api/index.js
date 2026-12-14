@@ -61,3 +61,5 @@ export {
 } from './trechos.js';
 
 export { pedirUpload, enviarFoto, denunciarFoto, apagarFoto, lerFotos } from './fotos.js';
+
+export { avisosAtivos, suporteAviso, lerAviso, ativarAviso, desativarAviso } from './avisos.js';
