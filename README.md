@@ -16,6 +16,7 @@ Fontes dos dados:
 - Lista oficial de feiras livres da Prefeitura do Rio (PDF).
 - Horários e notas do Google Maps. São informações de terceiros e podem estar desatualizadas.
 - Confirmações de quem esteve na feira.
+- Contornos dos bairros e ruas (`src/data/regioes.json`): © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright), licença ODbL.
 
 ## Tecnologias
 

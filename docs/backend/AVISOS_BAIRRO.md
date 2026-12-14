@@ -50,7 +50,7 @@ SELECT vault.create_secret('<SEGREDO>', 'avisos_edge_secret');
 
 SELECT cron.schedule('avisos-bairro', '0 10 * * *', $$
   SELECT net.http_post(
-    url := 'https://luxyogfsvydfovwgfjso.supabase.co/functions/v1/avisos/enviar',
+    url := 'https://<project-ref>.supabase.co/functions/v1/avisos/enviar',
     headers := pg_catalog.jsonb_build_object('Authorization', 'Bearer ' ||
       (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'avisos_edge_secret')),
     timeout_milliseconds := 30000
