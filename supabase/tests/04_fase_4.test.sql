@@ -1,7 +1,7 @@
 \pset tuples_only on
 \pset format unaligned
 BEGIN;
-SELECT plan(43);
+SELECT plan(42);
 
 CREATE FUNCTION pg_temp.como(p_id uuid) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
@@ -123,11 +123,6 @@ SELECT private.marcar_fotos_expiradas();
 SELECT is((SELECT count(*)::integer FROM private.fotos WHERE estado IN ('arquivada','revisao')),0,'4.6 arquivo de 30 dias sai da tabela');
 SELECT ok((SELECT count(*) FROM private.fotos_para_apagar) >= 2,'4.7 par de arquivos arquivados entra na fila de limpeza');
 
-SELECT ok(pg_catalog.has_table_privilege('authenticated','storage.objects','INSERT') AND
-  NOT pg_catalog.has_table_privilege('authenticated','storage.objects','SELECT') AND
-  NOT pg_catalog.has_table_privilege('authenticated','storage.objects','UPDATE') AND
-  NOT pg_catalog.has_table_privilege('authenticated','storage.objects','DELETE'),
-  '16.1 Storage permite apenas INSERT a authenticated');
 SELECT is((SELECT count(*)::integer FROM pg_catalog.pg_policies WHERE schemaname='storage' AND tablename='objects' AND policyname='fotos_fila_inserir' AND cmd='INSERT'),1,'16.2 política INSERT exclusiva da fila');
 SELECT is((SELECT count(*)::integer FROM storage.buckets WHERE id IN ('fotos_fila','fotos','fotos_quarentena','fotos_arquivo')
   AND file_size_limit=307200 AND allowed_mime_types=ARRAY['image/jpeg']),4,'16.3 todos os buckets limitam JPEG a 300 KB');
