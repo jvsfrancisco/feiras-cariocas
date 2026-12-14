@@ -154,3 +154,9 @@ Antes de abrir para o público, confira no painel **Organization → Usage**:
 4. O bucket `fotos_arquivo` guarda imagens em revisão e arquivadas. Somente `fotos` é público. Os quatro buckets aceitam `image/jpeg` até 300 KB. A função recodifica os dois arquivos antes de gravá-los no destino.
 5. O job SQL `olhafeira-limpeza-diaria` já existente marca para remoção as fotos em revisão e arquivadas com 30 dias. Agende também uma chamada diária `POST https://<project-ref>.supabase.co/functions/v1/fotos/limpar` com `Authorization: Bearer <service-role-key>` e corpo `{}`. Use `pg_cron` + `pg_net` ou um agendador de segredos equivalente; mantenha a chave no Vault do Supabase, nunca no comando visível do cron. A rota apaga os arquivos marcados e confirma cada remoção. Repita a chamada se houver falha parcial.
 6. Teste a publicação e as URLs públicas em um projeto Supabase real: o Docker desta suíte tem só o schema SQL de Storage. Confirme o 404 na origem para foto e miniatura após ocultar, o cache de 24 h, o bloqueio de upsert e as URLs assinadas de admin com validade de 60 s. Essas verificações dependem do serviço Storage e não são demonstradas pelos testes locais.
+
+---
+
+## 9. Aviso de feira por bairro (web push)
+
+Os passos (chaves VAPID, segredo, Edge Function `avisos` e cron diário) estão em [AVISOS_BAIRRO.md](AVISOS_BAIRRO.md).
