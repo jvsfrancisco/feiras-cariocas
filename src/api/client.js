@@ -18,6 +18,20 @@ export const CODIGO_CAPTCHA = 'captcha';
 // Captcha sem token ou recusado pelo login anônimo: não é falta de rede, não vai para a fila
 export class ErroCaptcha extends Error {}
 
+// Só recusa de captcha vira ErroCaptcha; outra falha de login (ex.: anônimo desativado) não é culpa do usuário
+export function erroDeLogin(status, corpo) {
+  const detalhe = `${corpo?.error_code ?? ''} ${corpo?.msg ?? ''} ${corpo?.error_description ?? ''}`;
+  const Classe = /captcha/i.test(detalhe) ? ErroCaptcha : Error;
+  return new Classe(`Falha no login anônimo (${status}) ${corpo?.error_code ?? ''}`.trim());
+}
+
+// fetch só lança TypeError quando não há rede; o resto é falha do servidor
+export function resultadoDeExcecao(erro) {
+  return erro instanceof TypeError
+    ? { codigo: 'sem_conexao', offline: true }
+    : { codigo: 'servidor' };
+}
+
 export function resultadoDeErro(erro) {
   return erro instanceof ErroCaptcha ? { codigo: CODIGO_CAPTCHA } : null;
 }
@@ -265,12 +279,7 @@ export async function entrarAnonimo(captchaToken) {
     body: JSON.stringify(corpo),
   });
 
-  if (!res.ok) {
-    if ([400, 401, 403, 422].includes(res.status)) {
-      throw new ErroCaptcha(`Falha no login anônimo (${res.status})`);
-    }
-    throw new Error(`Falha no login anônimo (${res.status})`);
-  }
+  if (!res.ok) throw erroDeLogin(res.status, await res.json().catch(() => null));
 
   const dados = await res.json();
   return salvarSessao(dados);

@@ -10,6 +10,7 @@ import {
   lerAviso,
   mensagemParaCodigo,
   privacidadeAceita,
+  resultadoDeExcecao,
   suporteAviso,
 } from '../api';
 
@@ -83,8 +84,8 @@ export default function AvisoBairroSheet({ markets, onFechar, onAviso }) {
     setErro('');
     try {
       await tarefa();
-    } catch {
-      setErro(mensagemParaCodigo('sem_conexao'));
+    } catch (e) {
+      setErro(mensagemParaCodigo(resultadoDeExcecao(e).codigo));
     } finally {
       setEnviando(false);
     }
@@ -164,10 +165,10 @@ export default function AvisoBairroSheet({ markets, onFechar, onAviso }) {
                   required
                   value={bairro}
                   onChange={(e) => setBairro(e.target.value)}
-                  className="block w-full h-12 px-4 mb-2 rounded-full bg-papel text-tinta text-base border border-linha focus-visible:ring-2 focus-visible:ring-verde outline-none"
+                  className="scheme-light block w-full h-12 px-4 mb-2 rounded-full bg-papel text-tinta text-base border border-linha focus-visible:ring-2 focus-visible:ring-verde outline-none"
                 >
-                  <option value="">Escolha o bairro…</option>
-                  {bairros.map((nome) => <option key={nome} value={nome}>{nome}</option>)}
+                  <option value="" className="bg-papel text-tinta">Escolha o bairro…</option>
+                  {bairros.map((nome) => <option key={nome} value={nome} className="bg-papel text-tinta">{nome}</option>)}
                 </select>
                 <p className="text-xs leading-4 text-tinta-2 mt-0 mb-4">
                   Guardamos o bairro e o endereço de avisos deste navegador até você desativar.
