@@ -8,41 +8,23 @@ import { LocateFixed, TriangleAlert } from 'lucide-react';
 import CarregandoMapa from './CarregandoMapa';
 import AlcaArrastavel from './AlcaArrastavel';
 import useCamada from '../hooks/useCamada';
+import useCriarMapa from '../hooks/useCriarMapa';
 import FeiraCartao from './FeiraCartao';
 import AvisoPrivacidade from './AvisoPrivacidade';
 import { aceitarPrivacidade, backendAtivo, CODIGO_PRIVACIDADE_PENDENTE, mensagemParaCodigo, MENSAGEM_SEM_CONEXAO_TRECHO, privacidadeAceita, proporTrecho, salvarPropostaMinha } from '../api';
 import { TRECHOS_INFO } from '../data/trechosInfo';
 import { nomeDoDia } from '../utils/confirmacoes';
 import { acontecendoAgora, diaCor } from '../utils/diaCor';
-import { centroDoTrecho } from '../utils/geocoding';
 import { pinoClusterElemento, pinoFeiraElemento, pinoNumeradoElemento, pinoUsuarioElemento } from '../utils/mapPinos';
 import { pontosDaRegiao, regiaoDaFeira } from '../utils/regiao';
 import { modoSugerido } from '../utils/rotas';
+import { circulo, lngLat, pontoDaFeira } from '../utils/mapaGeometria';
+import { VAZIO, ZOOM_REGIOES } from '../utils/mapaCamadas';
 import { registrarFeiras, tituloDaFeira } from '../utils/tituloFeira';
 import { analisarTrechoDesenhado } from '../utils/trechoDesenho';
 
-// Mapa vetorial gratuito e sem chave: OpenFreeMap, estilo "positron" (claro e minimalista).
-const ESTILO = 'https://tiles.openfreemap.org/styles/positron';
-const CENTRO_RIO = [-43.2096, -22.9035]; // [lng, lat] centro do Rio de Janeiro
-const PAPEL = '#FFFDF8';
-const COR_VERDE = '#5B7A3A';
 const COR_MEARIM = '#C73A22';
-// A partir deste zoom, a região de todas as feiras visíveis no filtro é desenhada.
-const ZOOM_REGIOES = 14;
-// A partir deste zoom, os pinos numerados do trecho curado substituem o pino central da feira.
 const ZOOM_DETALHE_TRECHO = 16;
-
-const lngLat = ([lat, lng]) => [lng, lat];
-
-function pontoDaFeira(market) {
-  if (!market) return null;
-  const centro = centroDoTrecho(market.trecho);
-  if (centro) return centro;
-  if (Number.isFinite(market.lat) && Number.isFinite(market.lng)) {
-    return { lat: market.lat, lng: market.lng };
-  }
-  return null;
-}
 
 function temTrechoManual(market) {
   return Boolean(market && regiaoDaFeira(market)?.origem === 'manual');
@@ -64,97 +46,6 @@ function pontosDaPropostaAberta(market) {
     ? market.trechoEmVotacao
     : market.trechoEmVotacao.pontos;
   return Array.isArray(pts) && pts.length >= 2 ? pts : null;
-}
-
-function caixaDasFeiras(markets) {
-  const b = new maplibregl.LngLatBounds();
-  markets.forEach((market) => {
-    const p = pontoDaFeira(market);
-    if (p && Number.isFinite(p.lat) && Number.isFinite(p.lng)) {
-      b.extend([p.lng, p.lat]);
-    }
-  });
-  return b.isEmpty() ? null : b;
-}
-
-const VAZIO = { type: 'FeatureCollection', features: [] };
-
-// Círculo de raio fixo (metros) como polígono, para mercados sem contorno no OSM.
-function circulo([lat, lng], raio = 40, passos = 32) {
-  const dLat = raio / 111320;
-  const dLng = raio / (111320 * Math.cos((lat * Math.PI) / 180));
-  const anel = [];
-  for (let i = 0; i <= passos; i += 1) {
-    const a = (i / passos) * 2 * Math.PI;
-    anel.push([lng + dLng * Math.cos(a), lat + dLat * Math.sin(a)]);
-  }
-  return anel;
-}
-
-// Corredor da rua em metros convertido em pixels por zoom (24 m ≈ 12 m de cada lado em Mearim).
-// Piso de 16 px no contorno e 10 px na faixa nos zooms baixos para a faixa nunca virar um fio.
-const LARGURA_CONTORNO_TRECHO = ['interpolate', ['linear'], ['zoom'], 12, 16, 15, 22, 16, 26, 17, 32, 18, 48, 20, 120];
-const LARGURA_FAIXA_TRECHO = ['interpolate', ['linear'], ['zoom'], 12, 10, 15, 14, 16, 18, 17, 22, 18, 36, 20, 108];
-// Proposta em votação: cerca de 60% da largura do vigente, com contorno papel por baixo.
-const LARGURA_CONTORNO_PROPOSTA = ['interpolate', ['linear'], ['zoom'], 12, 10, 15, 14, 16, 16, 17, 20, 18, 30, 20, 72];
-const LARGURA_FAIXA_PROPOSTA = ['interpolate', ['linear'], ['zoom'], 12, 6, 15, 8, 16, 11, 17, 13, 18, 22, 20, 65];
-
-// Repinta de leve a água e os parques do positron. Cada camada só é tocada se existir.
-function ajustarEstilo(map) {
-  const pintar = (id, prop, valor) => {
-    if (map.getLayer(id)) map.setPaintProperty(id, prop, valor);
-  };
-  pintar('water', 'fill-color', '#DCEEF2');
-  pintar('park', 'fill-color', '#E3E9DD');
-}
-
-function adicionarCamadas(map) {
-  // Faixas e áreas ficam abaixo dos rótulos do mapa, para o texto continuar legível.
-  const primeiroRotulo = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
-  const antes = (layer) => map.addLayer(layer, primeiroRotulo);
-
-  map.addSource('regioes', { type: 'geojson', data: VAZIO });
-  map.addSource('rota', { type: 'geojson', data: VAZIO });
-  map.addSource('desenho-trecho', { type: 'geojson', data: VAZIO });
-  map.addSource('feiras', {
-    type: 'geojson',
-    data: VAZIO,
-    cluster: true,
-    clusterRadius: 48,
-    clusterMaxZoom: 12,
-  });
-  // Feiras com trecho manual ficam fora do cluster para manter identidade em qualquer zoom.
-  map.addSource('feiras-trecho', {
-    type: 'geojson',
-    data: VAZIO,
-  });
-
-  const linhaOsm = ['all', ['==', ['geometry-type'], 'LineString'], ['==', ['get', 'manual'], false], ['!=', ['get', 'proposta'], true]];
-  const linhaManual = ['all', ['==', ['geometry-type'], 'LineString'], ['==', ['get', 'manual'], true], ['!=', ['get', 'proposta'], true]];
-  const linhaProposta = ['all', ['==', ['geometry-type'], 'LineString'], ['==', ['get', 'proposta'], true]];
-  const arredondada = { 'line-cap': 'round', 'line-join': 'round' };
-
-  // Mercado: preenchimento 20% e borda na cor do dia.
-  antes({ id: 'regioes-area', type: 'fill', source: 'regioes', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': ['get', 'cor'], 'fill-opacity': 0.2 } });
-  antes({ id: 'regioes-area-borda', type: 'line', source: 'regioes', filter: ['==', ['geometry-type'], 'Polygon'], layout: arredondada, paint: { 'line-color': ['get', 'cor'], 'line-width': 3, 'line-opacity': 0.9 } });
-
-  // Faixa larga: contorno papel de 4 px por baixo (8 px a mais no total) e cor forte do dia por cima.
-  antes({ id: 'regioes-contorno', type: 'line', source: 'regioes', filter: linhaOsm, layout: arredondada, paint: { 'line-color': PAPEL, 'line-width': ['case', ['get', 'destaque'], 20, 18], 'line-opacity': ['case', ['get', 'desenho'], 0.4, 1] } });
-  antes({ id: 'regioes-faixa', type: 'line', source: 'regioes', filter: linhaOsm, layout: arredondada, paint: { 'line-color': ['get', 'cor'], 'line-width': ['case', ['get', 'destaque'], 12, 10], 'line-opacity': ['case', ['get', 'desenho'], 0.4, ['get', 'destaque'], 1, 0.9] } });
-
-  // Trecho vigente (curado da Mearim com COR_MEARIM ou comunidade com cor do dia): faixa com contorno papel.
-  antes({ id: 'trecho-contorno', type: 'line', source: 'regioes', minzoom: ZOOM_REGIOES, filter: linhaManual, layout: arredondada, paint: { 'line-color': PAPEL, 'line-width': LARGURA_CONTORNO_TRECHO, 'line-gap-width': 0, 'line-opacity': ['case', ['get', 'desenho'], 0.4, 1] } });
-  antes({ id: 'trecho-faixa', type: 'line', source: 'regioes', minzoom: ZOOM_REGIOES, filter: linhaManual, layout: arredondada, paint: { 'line-color': ['get', 'cor'], 'line-width': LARGURA_FAIXA_TRECHO, 'line-opacity': ['case', ['get', 'desenho'], 0.4, 1] } });
-
-  // Proposta aberta em votação: mais estreita (~60% do vigente), contorno papel por baixo, tracejada, na mesma cor.
-  antes({ id: 'trecho-proposta-contorno', type: 'line', source: 'regioes', minzoom: ZOOM_REGIOES, filter: linhaProposta, layout: arredondada, paint: { 'line-color': PAPEL, 'line-width': LARGURA_CONTORNO_PROPOSTA, 'line-gap-width': 0 } });
-  antes({ id: 'trecho-proposta-faixa', type: 'line', source: 'regioes', minzoom: ZOOM_REGIOES, filter: linhaProposta, layout: arredondada, paint: { 'line-color': ['get', 'cor'], 'line-width': LARGURA_FAIXA_PROPOSTA, 'line-dasharray': [2, 1.5] } });
-
-  map.addLayer({ id: 'rota-linha', type: 'line', source: 'rota', layout: arredondada, paint: { 'line-color': COR_VERDE, 'line-width': 6, 'line-opacity': 0.8, 'line-dasharray': [1.5, 1.5] } });
-  map.addLayer({ id: 'desenho-contorno', type: 'line', source: 'desenho-trecho', layout: arredondada, paint: { 'line-color': PAPEL, 'line-width': 9 } });
-  map.addLayer({ id: 'desenho-linha', type: 'line', source: 'desenho-trecho', layout: arredondada, paint: { 'line-color': ['get', 'cor'], 'line-width': 5 } });
-  map.addLayer({ id: 'feiras-pontos', type: 'circle', source: 'feiras', paint: { 'circle-radius': 0, 'circle-opacity': 0 } });
-  map.addLayer({ id: 'feiras-trecho-pontos', type: 'circle', source: 'feiras-trecho', paint: { 'circle-radius': 0, 'circle-opacity': 0 } });
 }
 
 export default function MarketMap({
@@ -290,77 +181,44 @@ export default function MarketMap({
   useCamada(Boolean(desenho), cancelarDesenho);
   useCamada(Boolean(desenho) && desenho.etapa !== 'desenho', () => setDesenho((atual) => ({ ...atual, etapa: 'desenho' })));
 
-  // Cria o mapa uma vez.
-  useEffect(() => {
-    const map = new maplibregl.Map({
-      container: containerRef.current,
-      style: ESTILO,
-      center: CENTRO_RIO,
-      zoom: 11,
-      attributionControl: false, // a atribuição fica numa barra fixa abaixo do mapa
-      dragRotate: false,
-      pitchWithRotate: false,
-    });
-    map.touchZoomRotate.disableRotation();
-    mapRef.current = map;
-
-    if (!posicaoUsuario) {
-      const b = caixaDasFeiras(markets);
-      if (b) {
-        map.fitBounds(b, {
-          padding: { top: 136, bottom: 96, left: 24, right: 24 },
-          maxZoom: 13,
-          duration: 0,
-        });
+  const aoClicarNoMapa = useCallback((lngLat) => {
+    if (desenhoEtapaRef.current) {
+      if (desenhoEtapaRef.current === 'desenho') {
+        const ponto = [Number(lngLat.lat.toFixed(6)), Number(lngLat.lng.toFixed(6))];
+        setDesenho((atual) => atual?.etapa === 'desenho'
+          ? { ...atual, pontos: [...atual.pontos, ponto] }
+          : atual);
       }
+    } else {
+      fechar();
     }
+  }, [fechar]);
 
-    const atualizarZoom = () => {
-      const zoom = map.getZoom();
+  useCriarMapa({
+    containerRef,
+    mapRef,
+    markets,
+    temPosicaoUsuario: Boolean(posicaoUsuario),
+    aoZoom: (zoom) => {
       setZoomAlto(zoom >= ZOOM_REGIOES);
       setZoomDetalheTrecho(zoom >= ZOOM_DETALHE_TRECHO);
-    };
-    map.on('load', () => {
-      ajustarEstilo(map);
-      adicionarCamadas(map);
-      atualizarZoom();
-      setPronto(true);
-    });
-    map.on('zoom', atualizarZoom);
-    map.on('moveend', atualizarZoom);
-    map.on('click', (e) => {
-      if (desenhoEtapaRef.current) {
-        if (desenhoEtapaRef.current === 'desenho') {
-          const ponto = [Number(e.lngLat.lat.toFixed(6)), Number(e.lngLat.lng.toFixed(6))];
-          setDesenho((atual) => atual?.etapa === 'desenho'
-            ? { ...atual, pontos: [...atual.pontos, ponto] }
-            : atual);
-        }
-      } else {
-        fechar();
-      }
-    });
-    map.on('error', (e) => {
+    },
+    aoCarregar: () => setPronto(true),
+    aoErro: (map, e) => {
       // Falha ao carregar o estilo (sem rede, por exemplo): avisa; erros de um tile solto não derrubam o mapa.
       if (!map.isStyleLoaded() && !map.getStyle()?.layers?.length) setErroMapa(true);
       console.warn('Mapa:', e?.error?.message ?? e);
-    });
-
-    const marcadores = marcadoresRef.current;
-    const clusters = clustersRef.current;
-    return () => {
-      marcadores.clear();
-      clusters.clear();
+    },
+    aoClicar: aoClicarNoMapa,
+    aoDesmontar: () => {
+      marcadoresRef.current.clear();
+      clustersRef.current.clear();
       trechoMarcadoresRef.current = [];
       marcadoresDesenhoRef.current.forEach((marker) => marker.remove());
       marcadoresDesenhoRef.current = [];
       usuarioMarkerRef.current = null;
-      mapRef.current = null;
-      map.remove();
-    };
-    // Enquadramento inicial usa as feiras e a posição presentes na montagem.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fechar]);
+    },
+  });
 
   // Enquadra uma região (ou só o pino) deixando espaço para a busca em cima e o cartão embaixo.
   const enquadrar = useCallback((market, duration = 600) => {
