@@ -43,7 +43,7 @@
 
 .app-hero {
   padding: 24px 0;
-  background: linear-gradient(to bottom, #FFF8EC 0 68%, #F5EBD6 68% 100%);
+  background: var(--color-creme);
 }
 .eye-shell { transform-box: fill-box; transform-origin: center; animation: piscar 4.6s infinite; }
 .eye-pupil { transform: translate(var(--look-x, 0), var(--look-y, 0)); transition: transform .1s ease-out; }
@@ -815,6 +815,17 @@ body {
 
 /* Folhas presas embaixo (os avisos embutidos em cartão ficam de fora). */
 .confirm-sheet[data-folha] { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+
+/* Select com seta própria: a nativa fica colada na borda. Fora de @layer para
+   vencer o px-* dos utilitários. */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2369564A' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  background-size: 16px;
+  padding-right: 48px;
+}
 
 .lightbox-topo {
   padding: calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 8px calc(8px + env(safe-area-inset-left));
