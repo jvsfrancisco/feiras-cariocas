@@ -128,6 +128,7 @@ Primeira proposta de feira sem trecho: `anterior_id` nulo; reverter significa vo
 - `apagar_meus_dados()` **[2ª crítica: lista completa]**, na mesma transação:
   - fotos (públicas, fila, quarentena, arquivadas, com miniaturas): apaga os objetos e as linhas;
   - confirmações: apaga;
+  - inscrição do aviso de bairro: apaga (ver [AVISOS_BAIRRO.md](AVISOS_BAIRRO.md));
   - votos e apoios em alvo **aberto**: apaga; em alvo fechado: anula `device_id` e mantém o resultado;
   - propostas de trecho: abertas são canceladas; fechadas ficam com `autor_hash` nulo;
   - sugestões `pendente`: apaga; `ativa`: autor nulo (a feira continua);

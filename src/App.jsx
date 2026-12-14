@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useState, useEffect, useMemo, useRef } from 'react';
-import { List, LocateFixed, Plus, Search } from 'lucide-react';
+import { Bell, List, LocateFixed, Plus, Search } from 'lucide-react';
 import Header from './components/Header';
 import Hero from './components/Hero';
 import FilterBar from './components/FilterBar';
@@ -13,6 +13,7 @@ import { useMarkets } from './hooks/useMarkets';
 import useCamada from './hooks/useCamada';
 import {
   apagarMeusDados,
+  avisosAtivos,
   backendAtivo,
   enviarConfirmacao,
   mensagemParaCodigo,
@@ -55,6 +56,8 @@ const AddMarketModal = lazy(() => import('./components/AddMarketModal'));
 // Pergunta presencial só aparece perto de uma feira no horário dela.
 const ConfirmPrompt = lazy(() => import('./components/ConfirmPrompt'));
 
+const AvisoBairroSheet = lazy(() => import('./components/AvisoBairroSheet'));
+
 const carregandoFolha = (
   <div
     role="status"
@@ -76,6 +79,7 @@ export default function App() {
   const [selectedDay, setSelectedDay] = useState('Todos');
   const [viewMode, setViewMode] = useState('list');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [avisoBairroAberto, setAvisoBairroAberto] = useState(false);
   const fecharModal = useCallback(() => setIsAddModalOpen(false), []);
   const [privacidadeAberta, setPrivacidadeAberta] = useState(false);
   const linkPrivacidadeRef = useRef(null);
@@ -466,6 +470,19 @@ export default function App() {
                 </div>
               )}
 
+              {avisosAtivos && !isLoading && (
+                <div className="max-w-7xl mx-auto w-full px-4 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setAvisoBairroAberto(true)}
+                    className="inline-flex items-center gap-2 min-h-12 px-4 rounded-full bg-papel border border-linha text-sm font-extrabold text-verde-escuro hover:bg-creme focus-visible:ring-2 focus-visible:ring-verde outline-none"
+                  >
+                    <Bell size={16} aria-hidden="true" />
+                    Avisar meu bairro
+                  </button>
+                </div>
+              )}
+
               <MarketList
                 markets={processedMarkets}
                 userLat={userLocation?.lat}
@@ -635,6 +652,16 @@ export default function App() {
               setAbertaId(null);
               setViewMode('map');
             }}
+          />
+        </Suspense>
+      )}
+
+      {avisoBairroAberto && (
+        <Suspense fallback={carregandoFolha}>
+          <AvisoBairroSheet
+            markets={markets}
+            onFechar={() => setAvisoBairroAberto(false)}
+            onAviso={mostrarAviso}
           />
         </Suspense>
       )}
