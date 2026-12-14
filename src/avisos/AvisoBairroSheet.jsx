@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ChevronDown } from 'lucide-react';
 import AlcaArrastavel from '../components/AlcaArrastavel';
 import AvisoPrivacidade from '../components/AvisoPrivacidade';
 import useArrasto from '../hooks/useArrasto';
@@ -20,7 +21,9 @@ const IMPEDIMENTOS = {
   bloqueado: 'Os avisos estão bloqueados. Libere as notificações deste site nas configurações do navegador.',
 };
 
-const BOTAO = 'w-full min-h-12 px-4 rounded-full font-extrabold text-sm focus-visible:ring-2 focus-visible:ring-verde outline-none disabled:opacity-50';
+const semAcento = (texto) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+const BOTAO ='w-full min-h-12 px-4 rounded-full font-extrabold text-sm focus-visible:ring-2 focus-visible:ring-verde outline-none disabled:opacity-50';
 
 export default function AvisoBairroSheet({ markets, onFechar, onAviso }) {
   const bairros = useMemo(
@@ -35,6 +38,10 @@ export default function AvisoBairroSheet({ markets, onFechar, onAviso }) {
   const [erro, setErro] = useState('');
   const [pedindoPrivacidade, setPedindoPrivacidade] = useState(false);
   const [suporte, setSuporte] = useState(suporteAviso);
+  const [listaAberta, setListaAberta] = useState(false);
+  const [busca, setBusca] = useState('');
+  const termo = semAcento(busca.trim());
+  const visiveis = termo ? bairros.filter((nome) => semAcento(nome).includes(termo)) : bairros;
   const folhaRef = useRef(null);
   const arrasto = useArrasto(onFechar);
   useCamada(true, onFechar);
@@ -63,10 +70,12 @@ export default function AvisoBairroSheet({ markets, onFechar, onAviso }) {
   const aoTeclar = (e) => {
     if (e.key === 'Escape') {
       e.stopPropagation();
-      onFechar();
+      // Com a lista aberta, Esc fecha só a lista
+      if (listaAberta) setListaAberta(false);
+      else onFechar();
     }
     if (e.key !== 'Tab') return;
-    const itens = e.currentTarget.querySelectorAll('button:not([disabled]), select:not([disabled])');
+    const itens = e.currentTarget.querySelectorAll('button:not([disabled]), input:not([disabled])');
     if (!itens.length) return;
     const primeiro = itens[0];
     const ultimo = itens[itens.length - 1];
@@ -159,17 +168,48 @@ export default function AvisoBairroSheet({ markets, onFechar, onAviso }) {
               <p className="text-sm leading-6 font-bold text-tinta mt-0 mb-4" role="status">{IMPEDIMENTOS[suporte]}</p>
             ) : (
               <form onSubmit={enviar}>
-                <label htmlFor="aviso-bairro" className="block text-xs font-extrabold text-tinta mb-2">Bairro</label>
-                <select
-                  id="aviso-bairro"
-                  required
-                  value={bairro}
-                  onChange={(e) => setBairro(e.target.value)}
-                  className="scheme-light block w-full h-12 px-4 mb-2 rounded-full bg-papel text-tinta text-base border border-linha focus-visible:ring-2 focus-visible:ring-verde outline-none"
+                <span id="aviso-bairro-rotulo" className="block text-xs font-extrabold text-tinta mb-2">Bairro</span>
+                {/* Lista própria: o picker do <select> no celular é do sistema e não aceita estilo. */}
+                <button
+                  type="button"
+                  aria-expanded={listaAberta}
+                  aria-controls="aviso-bairro-lista"
+                  aria-labelledby="aviso-bairro-rotulo aviso-bairro-valor"
+                  onClick={() => setListaAberta((v) => !v)}
+                  className="flex items-center justify-between gap-2 w-full h-12 px-4 mb-2 rounded-full bg-papel text-base text-left border border-linha focus-visible:ring-2 focus-visible:ring-verde outline-none"
                 >
-                  <option value="" className="bg-papel text-tinta">Escolha o bairro…</option>
-                  {bairros.map((nome) => <option key={nome} value={nome} className="bg-papel text-tinta">{nome}</option>)}
-                </select>
+                  <span id="aviso-bairro-valor" className={`truncate ${bairro ? 'text-tinta' : 'text-tinta-2'}`}>{bairro || 'Escolha o bairro…'}</span>
+                  <ChevronDown size={16} strokeWidth={2.5} aria-hidden="true" className={`shrink-0 text-tinta-2 transition-transform motion-reduce:transition-none ${listaAberta ? 'rotate-180' : ''}`} />
+                </button>
+                {listaAberta && (
+                  <div id="aviso-bairro-lista" className="mb-2 rounded-[24px] border border-linha bg-papel overflow-hidden">
+                    <div className="p-2 border-b border-linha">
+                      <input
+                        type="search"
+                        value={busca}
+                        onChange={(e) => setBusca(e.target.value)}
+                        placeholder="Buscar bairro"
+                        aria-label="Buscar bairro"
+                        className="w-full h-10 px-4 rounded-full bg-creme text-tinta text-base placeholder:text-tinta-2 outline-none focus-visible:ring-2 focus-visible:ring-verde"
+                      />
+                    </div>
+                    <div role="group" aria-label="Bairros" className="max-h-64 overflow-y-auto overscroll-contain p-2">
+                      {visiveis.map((nome) => (
+                        <button
+                          key={nome}
+                          type="button"
+                          aria-pressed={bairro === nome}
+                          onClick={() => { setBairro(nome); setListaAberta(false); setBusca(''); }}
+                          className={`flex items-center justify-between gap-2 w-full min-h-12 px-4 rounded-full text-base text-left text-tinta outline-none focus-visible:ring-2 focus-visible:ring-verde ${bairro === nome ? 'bg-areia font-extrabold' : 'hover:bg-creme'}`}
+                        >
+                          <span className="truncate">{nome}</span>
+                          {bairro === nome && <Check size={16} strokeWidth={2.5} aria-hidden="true" className="shrink-0 text-verde" />}
+                        </button>
+                      ))}
+                      {!visiveis.length && <p className="text-sm leading-6 text-tinta-2 px-4 py-2 m-0">Nenhum bairro com esse nome.</p>}
+                    </div>
+                  </div>
+                )}
                 <p className="text-xs leading-4 text-tinta-2 mt-0 mb-4">
                   Guardamos o bairro e o endereço de avisos deste navegador até você desativar.
                 </p>
