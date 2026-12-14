@@ -6,11 +6,20 @@ import InstalarApp from './components/InstalarApp.jsx'
 
 // Rotas sem biblioteca: "/" é a landing; qualquer outro caminho (o app fica em /app) renderiza o App.
 const ehLanding = window.location.pathname === '/'
+// Depois de um deploy, o HTML em cache aponta para chunks que não existem mais: recarrega uma vez.
+const carregarRota = (importar) =>
+  importar().catch((erro) => {
+    const chave = 'recarregou-chunk'
+    if (sessionStorage.getItem(chave)) throw erro
+    sessionStorage.setItem(chave, '1')
+    window.location.reload()
+    return new Promise(() => {})
+  })
 // Ponto de entrada sem exports: o Fast Refresh não se aplica a este arquivo.
 // eslint-disable-next-line react-refresh/only-export-components
-const App = lazy(() => import('./App.jsx'))
+const App = lazy(() => carregarRota(() => import('./App.jsx')))
 // eslint-disable-next-line react-refresh/only-export-components
-const Landing = lazy(() => import('./Landing.jsx'))
+const Landing = lazy(() => carregarRota(() => import('./Landing.jsx')))
 
 // Service worker mínimo: necessário para o Chrome oferecer a instalação.
 if ('serviceWorker' in navigator) {
