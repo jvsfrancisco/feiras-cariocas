@@ -1,5 +1,5 @@
 // RPCs de sugestões e lembrança local do voto para permitir trocá-lo na tela.
-import { backendAtivo, chamarRpc, CODIGO_PRIVACIDADE_PENDENTE, privacidadeAceita } from './client.js';
+import { backendAtivo, chamarRpc, CODIGO_PRIVACIDADE_PENDENTE, privacidadeAceita, resultadoDeExcecao } from './client.js';
 import { gerarUuid } from './confirmacoesFila.js';
 
 const SEM_CONEXAO = 'Sem conexão. Tente de novo quando a internet voltar.';
@@ -32,8 +32,9 @@ async function escrever(nome, payload, captchaToken) {
       client_uuid: gerarUuid(),
       client_ts: new Date().toISOString(),
     }, { autenticado: true, captchaToken });
-  } catch {
-    return { codigo: 'sem_conexao', offline: true, mensagem: SEM_CONEXAO };
+  } catch (erro) {
+    const res = resultadoDeExcecao(erro);
+    return res.offline ? { ...res, mensagem: SEM_CONEXAO } : res;
   }
 }
 
@@ -71,7 +72,8 @@ export async function minhasSugestoes({ captchaToken } = {}) {
   if (!privacidadeAceita()) return { codigo: CODIGO_PRIVACIDADE_PENDENTE };
   try {
     return await chamarRpc('minhas_sugestoes', {}, { autenticado: true, captchaToken });
-  } catch {
-    return { codigo: 'sem_conexao', offline: true, mensagem: SEM_CONEXAO };
+  } catch (erro) {
+    const res = resultadoDeExcecao(erro);
+    return res.offline ? { ...res, mensagem: SEM_CONEXAO } : res;
   }
 }

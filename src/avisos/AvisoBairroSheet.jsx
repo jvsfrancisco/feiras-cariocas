@@ -10,6 +10,7 @@ import {
   lerAviso,
   mensagemParaCodigo,
   privacidadeAceita,
+  resultadoDeExcecao,
   suporteAviso,
 } from '../api';
 
@@ -83,8 +84,8 @@ export default function AvisoBairroSheet({ markets, onFechar, onAviso }) {
     setErro('');
     try {
       await tarefa();
-    } catch {
-      setErro(mensagemParaCodigo('sem_conexao'));
+    } catch (e) {
+      setErro(mensagemParaCodigo(resultadoDeExcecao(e).codigo));
     } finally {
       setEnviando(false);
     }

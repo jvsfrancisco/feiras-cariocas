@@ -6,6 +6,7 @@ export {
   MENSAGENS_CODIGO,
   MENSAGENS_POR_ACAO,
   mensagemParaCodigo,
+  resultadoDeExcecao,
   privacidadeAceita,
   aceitarPrivacidade,
   lerSessao,

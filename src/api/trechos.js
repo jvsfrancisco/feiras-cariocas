@@ -1,6 +1,6 @@
 // RPCs da Fase 2: propor_trecho e votar_trecho via /rest/v1/rpc/... (seções 4 e 7.2).
 // Votos e propostas de trecho NÃO entram na fila offline.
-import { backendAtivo, chamarRpc, CODIGO_PRIVACIDADE_PENDENTE, privacidadeAceita } from './client.js';
+import { backendAtivo, chamarRpc, CODIGO_PRIVACIDADE_PENDENTE, privacidadeAceita, resultadoDeExcecao } from './client.js';
 import { gerarUuid } from './confirmacoesFila.js';
 
 export const CHAVE_VOTOS_TRECHO = 'olhafeira_votos_trecho';
@@ -127,8 +127,9 @@ export async function proporTrecho(arg1, pontosArg, motivoArg, localOuLat, lngAr
       },
       { autenticado: true, captchaToken },
     );
-  } catch {
-    return { codigo: 'sem_conexao', offline: true, mensagem: MENSAGEM_SEM_CONEXAO_TRECHO };
+  } catch (erro) {
+    const res = resultadoDeExcecao(erro);
+    return res.offline ? { ...res, mensagem: MENSAGEM_SEM_CONEXAO_TRECHO } : res;
   }
 }
 
@@ -175,7 +176,8 @@ export async function votarTrecho(propostaIdArg, votoArg, localArg = null, opcoe
     }
 
     return res;
-  } catch {
-    return { codigo: 'sem_conexao', offline: true, mensagem: MENSAGEM_SEM_CONEXAO_TRECHO };
+  } catch (erro) {
+    const res = resultadoDeExcecao(erro);
+    return res.offline ? { ...res, mensagem: MENSAGEM_SEM_CONEXAO_TRECHO } : res;
   }
 }
