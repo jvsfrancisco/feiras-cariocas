@@ -8,6 +8,7 @@ import { LocateFixed, TriangleAlert } from 'lucide-react';
 import CarregandoMapa from './CarregandoMapa';
 import AlcaArrastavel from './AlcaArrastavel';
 import useCamada from '../hooks/useCamada';
+import useCriarMapa from '../hooks/useCriarMapa';
 import FeiraCartao from './FeiraCartao';
 import AvisoPrivacidade from './AvisoPrivacidade';
 import { aceitarPrivacidade, backendAtivo, CODIGO_PRIVACIDADE_PENDENTE, mensagemParaCodigo, MENSAGEM_SEM_CONEXAO_TRECHO, privacidadeAceita, proporTrecho, salvarPropostaMinha } from '../api';
@@ -18,13 +19,10 @@ import { pinoClusterElemento, pinoFeiraElemento, pinoNumeradoElemento, pinoUsuar
 import { pontosDaRegiao, regiaoDaFeira } from '../utils/regiao';
 import { modoSugerido } from '../utils/rotas';
 import { circulo, lngLat, pontoDaFeira } from '../utils/mapaGeometria';
-import { adicionarCamadas, ajustarEstilo, VAZIO, ZOOM_REGIOES } from '../utils/mapaCamadas';
+import { VAZIO, ZOOM_REGIOES } from '../utils/mapaCamadas';
 import { registrarFeiras, tituloDaFeira } from '../utils/tituloFeira';
 import { analisarTrechoDesenhado } from '../utils/trechoDesenho';
 
-// Mapa vetorial gratuito e sem chave: OpenFreeMap, estilo "positron" (claro e minimalista).
-const ESTILO = 'https://tiles.openfreemap.org/styles/positron';
-const CENTRO_RIO = [-43.2096, -22.9035]; // [lng, lat] centro do Rio de Janeiro
 const COR_MEARIM = '#C73A22';
 const ZOOM_DETALHE_TRECHO = 16;
 
@@ -48,17 +46,6 @@ function pontosDaPropostaAberta(market) {
     ? market.trechoEmVotacao
     : market.trechoEmVotacao.pontos;
   return Array.isArray(pts) && pts.length >= 2 ? pts : null;
-}
-
-function caixaDasFeiras(markets) {
-  const b = new maplibregl.LngLatBounds();
-  markets.forEach((market) => {
-    const p = pontoDaFeira(market);
-    if (p && Number.isFinite(p.lat) && Number.isFinite(p.lng)) {
-      b.extend([p.lng, p.lat]);
-    }
-  });
-  return b.isEmpty() ? null : b;
 }
 
 export default function MarketMap({
@@ -194,77 +181,44 @@ export default function MarketMap({
   useCamada(Boolean(desenho), cancelarDesenho);
   useCamada(Boolean(desenho) && desenho.etapa !== 'desenho', () => setDesenho((atual) => ({ ...atual, etapa: 'desenho' })));
 
-  // Cria o mapa uma vez.
-  useEffect(() => {
-    const map = new maplibregl.Map({
-      container: containerRef.current,
-      style: ESTILO,
-      center: CENTRO_RIO,
-      zoom: 11,
-      attributionControl: false, // a atribuição fica numa barra fixa abaixo do mapa
-      dragRotate: false,
-      pitchWithRotate: false,
-    });
-    map.touchZoomRotate.disableRotation();
-    mapRef.current = map;
-
-    if (!posicaoUsuario) {
-      const b = caixaDasFeiras(markets);
-      if (b) {
-        map.fitBounds(b, {
-          padding: { top: 136, bottom: 96, left: 24, right: 24 },
-          maxZoom: 13,
-          duration: 0,
-        });
+  const aoClicarNoMapa = useCallback((lngLat) => {
+    if (desenhoEtapaRef.current) {
+      if (desenhoEtapaRef.current === 'desenho') {
+        const ponto = [Number(lngLat.lat.toFixed(6)), Number(lngLat.lng.toFixed(6))];
+        setDesenho((atual) => atual?.etapa === 'desenho'
+          ? { ...atual, pontos: [...atual.pontos, ponto] }
+          : atual);
       }
+    } else {
+      fechar();
     }
+  }, [fechar]);
 
-    const atualizarZoom = () => {
-      const zoom = map.getZoom();
+  useCriarMapa({
+    containerRef,
+    mapRef,
+    markets,
+    temPosicaoUsuario: Boolean(posicaoUsuario),
+    aoZoom: (zoom) => {
       setZoomAlto(zoom >= ZOOM_REGIOES);
       setZoomDetalheTrecho(zoom >= ZOOM_DETALHE_TRECHO);
-    };
-    map.on('load', () => {
-      ajustarEstilo(map);
-      adicionarCamadas(map);
-      atualizarZoom();
-      setPronto(true);
-    });
-    map.on('zoom', atualizarZoom);
-    map.on('moveend', atualizarZoom);
-    map.on('click', (e) => {
-      if (desenhoEtapaRef.current) {
-        if (desenhoEtapaRef.current === 'desenho') {
-          const ponto = [Number(e.lngLat.lat.toFixed(6)), Number(e.lngLat.lng.toFixed(6))];
-          setDesenho((atual) => atual?.etapa === 'desenho'
-            ? { ...atual, pontos: [...atual.pontos, ponto] }
-            : atual);
-        }
-      } else {
-        fechar();
-      }
-    });
-    map.on('error', (e) => {
+    },
+    aoCarregar: () => setPronto(true),
+    aoErro: (map, e) => {
       // Falha ao carregar o estilo (sem rede, por exemplo): avisa; erros de um tile solto não derrubam o mapa.
       if (!map.isStyleLoaded() && !map.getStyle()?.layers?.length) setErroMapa(true);
       console.warn('Mapa:', e?.error?.message ?? e);
-    });
-
-    const marcadores = marcadoresRef.current;
-    const clusters = clustersRef.current;
-    return () => {
-      marcadores.clear();
-      clusters.clear();
+    },
+    aoClicar: aoClicarNoMapa,
+    aoDesmontar: () => {
+      marcadoresRef.current.clear();
+      clustersRef.current.clear();
       trechoMarcadoresRef.current = [];
       marcadoresDesenhoRef.current.forEach((marker) => marker.remove());
       marcadoresDesenhoRef.current = [];
       usuarioMarkerRef.current = null;
-      mapRef.current = null;
-      map.remove();
-    };
-    // Enquadramento inicial usa as feiras e a posição presentes na montagem.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fechar]);
+    },
+  });
 
   // Enquadra uma região (ou só o pino) deixando espaço para a busca em cima e o cartão embaixo.
   const enquadrar = useCallback((market, duration = 600) => {
