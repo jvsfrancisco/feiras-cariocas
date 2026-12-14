@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import FeiraCartao from './FeiraCartao';
-import AlcaArrastavel from './AlcaArrastavel';
+import AlcaArrastavel from '../components/AlcaArrastavel';
 import useCamada from '../hooks/useCamada';
-import { tituloDaFeira } from '../utils/tituloFeira';
+import { tituloDaFeira } from './tituloFeira';
 
 // Folha sobre a lista: abre o mesmo cartão com abas do mapa.
 // Fecha com Esc, com toque fora ou no botão de fechar; devolve o foco a quem abriu.

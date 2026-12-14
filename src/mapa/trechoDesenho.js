@@ -1,4 +1,4 @@
-import { calculateDistance } from './distance.js';
+import { calculateDistance } from '../utils/distance.js';
 
 const metros = (a, b) => calculateDistance(a[0], a[1], b[0], b[1]) * 1000;
 const lado = (a, b, c) => (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]);

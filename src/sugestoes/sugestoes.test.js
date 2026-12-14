@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { adaptarSugestao, encontrarDuplicada, diaAtualSaoPaulo, diaNumero } from './sugestoes.js';
-import { dentroDoHorarioDaFeira } from './confirmacoes.js';
+import { dentroDoHorarioDaFeira } from '../feira/confirmacoes.js';
 
 test('adapta sugestão privada para o cartão sem confundir com feira ativa', () => {
   const feira = adaptarSugestao({ id: 'abc', nome: 'Feira da Praça', endereco: 'Rua A', bairro: 'Centro', dia: 5, inicio: '07:00:00', fim: '13:00:00', lat: -22.9, lng: -43.2 }, true);

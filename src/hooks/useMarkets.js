@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { INITIAL_FEIRAS } from '../data/feiras';
 import { backendAtivo, carregarDadosPublicos, carregarSugestoesPublicas, minhasSugestoes } from '../api';
-import { adaptarSugestao, lerMapaIds } from '../utils/sugestoes';
-import { acharDuplicada } from '../utils/duplicadas';
+import { adaptarSugestao, lerMapaIds } from '../sugestoes/sugestoes';
+import { acharDuplicada } from '../sugestoes/duplicadas';
 
 const CHAVE_CUSTOM = 'feiras_cariocas_custom';
 

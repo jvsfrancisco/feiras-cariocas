@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
-import { pontoDaFeira } from '../utils/mapaGeometria';
-import { adicionarCamadas, ajustarEstilo } from '../utils/mapaCamadas';
+import { pontoDaFeira } from '../mapa/mapaGeometria';
+import { adicionarCamadas, ajustarEstilo } from '../mapa/mapaCamadas';
 
 // Mapa vetorial gratuito e sem chave: OpenFreeMap, estilo "positron" (claro e minimalista).
 const ESTILO = 'https://tiles.openfreemap.org/styles/positron';

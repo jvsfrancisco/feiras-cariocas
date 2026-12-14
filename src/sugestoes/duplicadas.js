@@ -1,5 +1,5 @@
-import { calculateDistance } from './distance.js';
-import { distanciaAoTrechoMetros } from './confirmacoes.js';
+import { calculateDistance } from '../utils/distance.js';
+import { distanciaAoTrechoMetros } from '../feira/confirmacoes.js';
 
 export function acharDuplicada(nova, existentes) {
   if (!Number.isFinite(nova?.lat) || !Number.isFinite(nova?.lng)) return null;

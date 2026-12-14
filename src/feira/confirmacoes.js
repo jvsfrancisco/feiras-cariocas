@@ -1,6 +1,6 @@
 // Confirmações "tem feira aqui agora?" ficam só neste aparelho (localStorage).
 // Não há backend: nada é enviado e nenhum nome ou e-mail é coletado.
-import { calculateDistance } from './distance.js';
+import { calculateDistance } from '../utils/distance.js';
 
 export const CHAVE_CONFIRMACOES = 'olhafeira_confirmacoes';
 export const RAIO_CONFIRMACAO_METROS = 150;
