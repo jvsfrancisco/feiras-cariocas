@@ -14,10 +14,10 @@ import { aceitarPrivacidade, backendAtivo, CODIGO_PRIVACIDADE_PENDENTE, mensagem
 import { TRECHOS_INFO } from '../data/trechosInfo';
 import { nomeDoDia } from '../utils/confirmacoes';
 import { acontecendoAgora, diaCor } from '../utils/diaCor';
-import { centroDoTrecho } from '../utils/geocoding';
 import { pinoClusterElemento, pinoFeiraElemento, pinoNumeradoElemento, pinoUsuarioElemento } from '../utils/mapPinos';
 import { pontosDaRegiao, regiaoDaFeira } from '../utils/regiao';
 import { modoSugerido } from '../utils/rotas';
+import { circulo, lngLat, pontoDaFeira } from '../utils/mapaGeometria';
 import { registrarFeiras, tituloDaFeira } from '../utils/tituloFeira';
 import { analisarTrechoDesenhado } from '../utils/trechoDesenho';
 
@@ -31,18 +31,6 @@ const COR_MEARIM = '#C73A22';
 const ZOOM_REGIOES = 14;
 // A partir deste zoom, os pinos numerados do trecho curado substituem o pino central da feira.
 const ZOOM_DETALHE_TRECHO = 16;
-
-const lngLat = ([lat, lng]) => [lng, lat];
-
-function pontoDaFeira(market) {
-  if (!market) return null;
-  const centro = centroDoTrecho(market.trecho);
-  if (centro) return centro;
-  if (Number.isFinite(market.lat) && Number.isFinite(market.lng)) {
-    return { lat: market.lat, lng: market.lng };
-  }
-  return null;
-}
 
 function temTrechoManual(market) {
   return Boolean(market && regiaoDaFeira(market)?.origem === 'manual');
@@ -78,18 +66,6 @@ function caixaDasFeiras(markets) {
 }
 
 const VAZIO = { type: 'FeatureCollection', features: [] };
-
-// Círculo de raio fixo (metros) como polígono, para mercados sem contorno no OSM.
-function circulo([lat, lng], raio = 40, passos = 32) {
-  const dLat = raio / 111320;
-  const dLng = raio / (111320 * Math.cos((lat * Math.PI) / 180));
-  const anel = [];
-  for (let i = 0; i <= passos; i += 1) {
-    const a = (i / passos) * 2 * Math.PI;
-    anel.push([lng + dLng * Math.cos(a), lat + dLat * Math.sin(a)]);
-  }
-  return anel;
-}
 
 // Corredor da rua em metros convertido em pixels por zoom (24 m ≈ 12 m de cada lado em Mearim).
 // Piso de 16 px no contorno e 10 px na faixa nos zooms baixos para a faixa nunca virar um fio.
