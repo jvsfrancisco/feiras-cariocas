@@ -434,6 +434,8 @@ SELECT is(
 -- 18. apagar_meus_dados() remove confirmações e o usuário em auth.users sem expor identificadores
 DO $$
 BEGIN
+  INSERT INTO public.avisos_inscricoes (dispositivo_hash, bairro, endpoint, p256dh, auth)
+  VALUES (private.hash_dispositivo('11111111-1111-4111-8111-111111111104'::uuid), 'Tijuca', 'https://fcm.googleapis.com/fcm/send/teste', 'p', 'a');
   PERFORM pg_catalog.set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111104', true);
   PERFORM pg_catalog.set_config('teste.apagar_codigo', public.apagar_meus_dados() ->> 'codigo', true);
 END
@@ -445,9 +447,12 @@ SELECT is(
     )
     || ':usuario_restante=' || (
       SELECT pg_catalog.count(*)::text FROM auth.users WHERE id = '11111111-1111-4111-8111-111111111104'::uuid
+    )
+    || ':avisos_restantes=' || (
+      SELECT pg_catalog.count(*)::text FROM public.avisos_inscricoes WHERE endpoint = 'https://fcm.googleapis.com/fcm/send/teste'
     ),
-  'ok:confirmacoes_restantes=0:usuario_restante=0',
-  'Critério 11.3: apagar_meus_dados apaga confirmações e remove o usuário em auth.users'
+  'ok:confirmacoes_restantes=0:usuario_restante=0:avisos_restantes=0',
+  'Critério 11.3: apagar_meus_dados apaga confirmações, o aviso do bairro e o usuário em auth.users'
 );
 
 -- =============================================================================
