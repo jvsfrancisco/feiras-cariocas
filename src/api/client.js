@@ -1,3 +1,4 @@
+import { limparTelemetria, registrar } from '../utils/telemetria.js';
 // Cliente fino para o Supabase (Fases 0 e 1) sem dependências externas.
 // Usa fetch contra /rest/v1/... e /auth/v1/... conforme docs/backend/REQUISITOS.md (v4).
 
@@ -356,7 +357,19 @@ export async function lerTabelaPublica(tabela, params = '') {
   return res.json();
 }
 
-export async function chamarRpc(
+// Telemetria leva só o nome da ação e o código de resultado, nunca o payload.
+export async function chamarRpc(nomeFuncao, payload, opcoes) {
+  try {
+    const resultado = await executarRpc(nomeFuncao, payload, opcoes);
+    if (!resultado?.offline) registrar('ação', { acao: nomeFuncao, codigo: resultado?.codigo ?? 'ok' });
+    return resultado;
+  } catch (erro) {
+    registrar('ação', { acao: nomeFuncao, codigo: 'falha' });
+    throw erro;
+  }
+}
+
+async function executarRpc(
   nomeFuncao,
   payload = {},
   { autenticado = true, captchaToken } = {},
@@ -420,6 +433,7 @@ export async function apagarMeusDados() {
     if (resultado.codigo !== 'ok') return resultado;
   }
   limparSessao();
+  limparTelemetria();
   try {
     localStorage.removeItem('olhafeira_fila_confirmacoes');
     localStorage.removeItem('olhafeira_confirmacoes');

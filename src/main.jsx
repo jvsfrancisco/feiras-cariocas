@@ -1,3 +1,4 @@
+import { iniciarTelemetria } from './utils/telemetria'
 import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
@@ -40,6 +41,8 @@ const carregandoRota = (
     <span className="sr-only">Carregando...</span>
   </div>
 )
+
+iniciarTelemetria()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

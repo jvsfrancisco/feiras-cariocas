@@ -1,3 +1,4 @@
+import { guardarOrigem } from './utils/telemetria';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import Fruta, { MarcaTomate } from './components/Frutas';
 import './landing/landing.css';
@@ -65,7 +66,7 @@ export default function Landing() {
           <MarcaTomate size={34} />
           <span>Olha a Feira</span>
         </a>
-        <a className="btn btn-small" href="/app">
+        <a className="btn btn-small" href="/app" onClick={() => guardarOrigem('landing: topo')}>
           Abrir o app <span className="arrow" aria-hidden="true">↗</span>
         </a>
       </header>
@@ -85,7 +86,7 @@ export default function Landing() {
               A Prefeitura do Rio tem a lista de todas as feiras livres da cidade, mas ela está num PDF: sem mapa, sem horário conferido e sem aviso quando a feira muda. O Olha a Feira põe essa lista num mapa e deixa quem vai à feira dizer se ela está de pé.
             </p>
             <div className="hero-actions">
-              <a className="btn" href="/app">
+              <a className="btn" href="/app" onClick={() => guardarOrigem('landing: hero')}>
                 Abrir o app <span className="arrow" aria-hidden="true">↗</span>
               </a>
               <a className="text-link" href="#como">
@@ -230,6 +231,12 @@ export default function Landing() {
                 Para mostrar as feiras perto de você, perguntar se a feira está acontecendo e checar que você está na feira ao confirmar, sugerir feira, propor trecho ou mandar foto. Sua posição não fica ligada ao seu nome. Ao tocar em rota ou em Google Maps, sua posição é enviada a esses serviços para calcular o caminho.
               </p>
             </details>
+            <details>
+              <summary>O site mede o uso?</summary>
+              <p>
+                Sim, para saber o que melhorar. Usamos o PostHog para contar visitas, telas abertas, cliques, o tipo de aparelho e a cidade aproximada (estimada pelo IP), com um identificador aleatório guardado no seu navegador. Não enviamos sua localização do GPS, o que você digita na busca nem gravação de tela. Se o seu navegador estiver com "Não rastrear" ligado, nada é medido.
+              </p>
+            </details>
           </div>
         </section>
 
@@ -238,7 +245,7 @@ export default function Landing() {
             <div>
               <h2 id="final-title">Antes de sair, veja se a feira está lá.</h2>
             </div>
-            <a className="btn" href="/app">
+            <a className="btn" href="/app" onClick={() => guardarOrigem('landing: final')}>
               Ver feiras perto de mim <span className="arrow" aria-hidden="true">↗</span>
             </a>
           </div>

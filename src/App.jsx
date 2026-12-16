@@ -21,6 +21,7 @@ import {
 } from './api';
 import { calculateDistance, sortMarketsByDistance } from './utils/distance';
 import { appendCoordinates } from './mapa/geocoding';
+import { registrar, registrarAbertura } from './utils/telemetria';
 import {
   carregarConfirmacoes,
   diasDesde,
@@ -129,6 +130,7 @@ export default function App() {
     if (!temGeo) return;
     setErroLocal('');
     setPedirLocal(true);
+    registrar('localização pedida');
   }, [temGeo]);
 
   useEffect(() => {
@@ -142,7 +144,12 @@ export default function App() {
   useEffect(() => {
     if (!pedirLocal || !temGeo) return undefined;
 
+    let jaRegistrou = false;
     const aoReceber = (position) => {
+      if (!jaRegistrou) {
+        jaRegistrou = true;
+        registrar('localização obtida');
+      }
       setErroLocal('');
       const novo = {
         lat: position.coords.latitude,
@@ -160,6 +167,7 @@ export default function App() {
 
     const aoFalhar = (error) => {
       console.warn("Geolocation blocked or failed:", error.message);
+      registrar('localização falhou', { motivo: ['', 'negada', 'indisponível', 'tempo esgotado'][error.code] });
       setPedirLocal(false);
       setErroLocal('Localização negada. Busque pelo bairro ou tente de novo.');
     };
@@ -257,6 +265,7 @@ export default function App() {
   const responderConfirmacao = (resposta) => {
     if (!feiraAgora) return;
     const alvo = feiraAgora;
+    registrar('confirmação respondida', { resposta, feira_id: alvo.id });
     const entrada = { id: alvo.id, resposta, data: new Date().toISOString() };
     const proximo = [...confirmacoes, entrada];
     setConfirmacoes(proximo);
@@ -315,8 +324,34 @@ export default function App() {
 
   const dispensarConfirmacao = () => {
     if (!feiraAgora) return;
+    registrar('confirmação dispensada', { feira_id: feiraAgora.id });
     setDispensadas((atual) => [...atual, feiraAgora.id]);
   };
+
+  // Telemetria da jornada: telas, filtros e folhas abertas
+  useEffect(() => { registrarAbertura(); }, []);
+  useEffect(() => {
+    registrar('tela vista', { tela: viewMode === 'list' ? 'lista' : 'mapa' });
+  }, [viewMode]);
+  const diaAnterior = useRef(selectedDay);
+  useEffect(() => {
+    if (diaAnterior.current === selectedDay) return;
+    diaAnterior.current = selectedDay;
+    registrar('filtro de dia', { dia: selectedDay });
+  }, [selectedDay]);
+  useEffect(() => {
+    if (isAddModalOpen) registrar('sugerir feira aberto');
+  }, [isAddModalOpen]);
+  useEffect(() => {
+    if (avisoBairroAberto) registrar('avisar bairro aberto');
+  }, [avisoBairroAberto]);
+  useEffect(() => {
+    if (privacidadeAberta) registrar('privacidade aberta');
+  }, [privacidadeAberta]);
+  const idParaConfirmar = feiraAgora?.id;
+  useEffect(() => {
+    if (idParaConfirmar != null) registrar('confirmação mostrada', { feira_id: idParaConfirmar });
+  }, [idParaConfirmar]);
 
   // Update Document Title dynamically for accessibility
   useEffect(() => {
@@ -363,6 +398,15 @@ export default function App() {
     // primeiras páginas de uma cor só e esconderia as outras seis.
     return withCoords;
   }, [markets, searchTerm, selectedDay, userLocation]);
+
+  // Só o fato de ter buscado e quantos resultados deu; o texto digitado não sai do aparelho.
+  const buscando = Boolean(searchTerm.trim());
+  const totalResultados = processedMarkets.length;
+  useEffect(() => {
+    if (!buscando) return undefined;
+    const id = setTimeout(() => registrar('pesquisa feita', { resultados: totalResultados }), 1500);
+    return () => clearTimeout(id);
+  }, [searchTerm, buscando, totalResultados]);
 
   // Swipe logic
   const [touchStart, setTouchStart] = useState(null);
@@ -416,6 +460,12 @@ export default function App() {
   useCamada(modoMapa, () => setViewMode('list'));
   const feiraAberta = processedMarkets.find((m) => m.id === abertaId) ?? null;
   const fecharFolha = useCallback(() => setAbertaId(null), []);
+  const idAberta = feiraAberta?.id;
+  const bairroAberta = feiraAberta?.bairro;
+  const diaAberta = feiraAberta?.day;
+  useEffect(() => {
+    if (idAberta != null) registrar('feira aberta', { feira_id: idAberta, bairro: bairroAberta, dia: diaAberta });
+  }, [idAberta, bairroAberta, diaAberta]);
   const sugestaoAtualizada = useCallback(() => {
     setConfirmacoes(carregarConfirmacoes());
     recarregarPublicos();
@@ -641,6 +691,7 @@ export default function App() {
             onSugestaoAtualizada={sugestaoAtualizada}
             onPedirLocal={solicitarLocalizacao}
             onCorrigirTrecho={(market) => {
+              registrar('corrigir trecho', { feira_id: market.id });
               setFoco({ id: market.id, desenhar: true });
               setAbertaId(null);
               setViewMode('map');
@@ -648,6 +699,7 @@ export default function App() {
             onApagarDados={backendAtivo ? lidarApagarMeusDados : undefined}
             onVerRota={() => {
               // A rota é desenhada no mapa: leva a feira para lá.
+              registrar('ver rota', { feira_id: feiraAberta.id });
               setFoco({ id: feiraAberta.id, rota: true });
               setAbertaId(null);
               setViewMode('map');
