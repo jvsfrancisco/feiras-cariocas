@@ -3,6 +3,7 @@ import {
   CODIGO_PRIVACIDADE_PENDENTE, SUPABASE_ANON_KEY, SUPABASE_URL,
 } from './client.js';
 import { gerarUuid } from './confirmacoesFila.js';
+import { registrar } from '../utils/telemetria.js';
 
 const offline = { codigo: 'sem_conexao', offline: true };
 const acesso = () => privacidadeAceita() ? null : { codigo: CODIGO_PRIVACIDADE_PENDENTE };
@@ -66,7 +67,9 @@ export async function enviarFoto({ fotoId, foto_id, caminho, caminhoMini, caminh
     if (erroFoto) return erroFoto;
     const erroMiniatura = await subir(caminhoMini ?? caminho_mini, miniatura, sessao.access_token);
     if (erroMiniatura) return erroMiniatura;
-    return await chamarFuncao('promover', { foto_id: fotoId ?? foto_id }, captchaToken);
+    const resultado = await chamarFuncao('promover', { foto_id: fotoId ?? foto_id }, captchaToken);
+    registrar('ação', { acao: 'publicar_foto', codigo: resultado.codigo });
+    return resultado;
   } catch (e) { return erroDaChamada(e); }
 }
 

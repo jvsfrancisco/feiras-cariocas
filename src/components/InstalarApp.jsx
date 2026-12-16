@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Share, SquarePlus, X, Download } from 'lucide-react';
+import { registrar } from '../utils/telemetria';
 
 // Faixa para instalar o app na tela inicial.
 // Android e computador (Chrome/Edge): botão "Instalar" usando o evento nativo.
@@ -54,8 +55,12 @@ export default function InstalarApp() {
       e.preventDefault();
       setEvento(e);
       setVisivel(true);
+      registrar('instalação oferecida');
     };
-    const aoConcluir = () => setVisivel(false);
+    const aoConcluir = () => {
+      registrar('app instalado');
+      setVisivel(false);
+    };
 
     window.addEventListener('beforeinstallprompt', aoInstalar);
     window.addEventListener('appinstalled', aoConcluir);
@@ -71,12 +76,14 @@ export default function InstalarApp() {
   const instalar = async () => {
     if (!evento) return;
     evento.prompt();
-    await evento.userChoice;
+    const escolha = await evento.userChoice;
+    registrar('instalação respondida', { resultado: escolha?.outcome });
     setVisivel(false);
     setEvento(null);
   };
 
   const fechar = () => {
+    registrar('instalação dispensada');
     lembrarDispensa();
     setVisivel(false);
   };

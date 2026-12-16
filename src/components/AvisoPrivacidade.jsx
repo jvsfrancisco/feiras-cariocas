@@ -86,7 +86,7 @@ export default function AvisoPrivacidade({
                 ? 'código anônimo de sessão e a sugestão denunciada.'
                 : acao === 'apoio' || acao === 'voto'
                   ? 'código anônimo de sessão, seu voto e, se disponível, sua posição para verificar presença. Sua coordenada exata não é salva.'
-                  : 'código anônimo de sessão (sem nome nem e-mail), sua resposta e a posição medida para conferir presença. O servidor guarda só a distância arredondada a 10 m, sem a coordenada exata.'} O Supabase registra IP apenas em logs técnicos de infraestrutura.
+                  : 'código anônimo de sessão (sem nome nem e-mail), sua resposta e a posição medida para conferir presença. O servidor guarda só a distância arredondada a 10 m, sem a coordenada exata.'} O Supabase registra IP apenas em logs técnicos de infraestrutura. Para medir o uso do site, o PostHog recebe visitas, cliques, tipo de aparelho e cidade aproximada (estimada pelo IP), com um identificador aleatório, sem a sua posição do GPS nem o texto da busca.
         </p>
         <p className="m-0">
           <strong className="text-tinta">O que é público:</strong> {acao === 'foto'

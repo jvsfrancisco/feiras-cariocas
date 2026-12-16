@@ -294,7 +294,7 @@ export default function AddMarketModal({ isOpen, onClose, onAdd, onEnviado, onVe
   return (
     <div
       ref={dialogRef}
-      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[rgba(47,30,18,0.42)]"
+      className="ph-no-capture fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[rgba(47,30,18,0.42)]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
